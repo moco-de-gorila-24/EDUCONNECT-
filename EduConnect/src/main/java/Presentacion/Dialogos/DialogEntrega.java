@@ -4,6 +4,8 @@
  */
 package Presentacion.Dialogos;
 
+import DAO.EntregaDAO;
+import Entidades.Entrega;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -25,6 +27,8 @@ import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import Presentacion.DatosSistema;
+import java.util.Date;
+import java.util.UUID;
 
 /**
  * Diálogo para que el estudiante realice la entrega de una actividad
@@ -167,31 +171,46 @@ public class DialogEntrega extends JDialog {
         }
     }
 
-    private void enviar() {
+    private boolean enviar() {
         String contenido = txtContenido.getText().trim();
+
         if (contenido.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Indica un archivo o una URL para entregar.",
-                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Indica un archivo o una URL para entregar.", "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
+
         String tipo = rbArchivo.isSelected() ? "Archivo" : "URL";
+
         if (tipo.equals("URL") && !contenido.matches("^https?://.+")) {
-            JOptionPane.showMessageDialog(this,
-                    "La URL debe iniciar con http:// o https://");
-            return;
+            JOptionPane.showMessageDialog(this, "La URL debe iniciar con http:// o https://");
+            return false;
         }
+
+        if (DatosSistema.usuarioActual == null) {
+            JOptionPane.showMessageDialog(this, "Debes iniciar sesión para realizar una entrega.");
+            return false;
+        }
+
         String correo = DatosSistema.usuarioActual.correo;
-        if (DatosSistema.entregaDeEstudiante(actividad.id, correo) != null) {
-            JOptionPane.showMessageDialog(this,
-                    "Ya realizaste una entrega para esta actividad.",
-                    "Entrega duplicada", JOptionPane.WARNING_MESSAGE);
-            return;
+        Entrega entrega = new Entrega(UUID.randomUUID().toString(), actividad.id, correo, tipo, contenido, new Date(), true);
+
+        try {
+            EntregaDAO dao = new EntregaDAO();
+
+            if (!dao.registrar(entrega)) {
+                JOptionPane.showMessageDialog(this, "Ya existe una entrega para esta actividad.", "Entrega duplicada", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            JOptionPane.showMessageDialog(this, "La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
+
+            exitoso = true;
+            dispose();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible guardar la entrega: " + e.getMessage(), "Error de persistencia", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        DatosSistema.entregas.add(new DatosSistema.Entrega(
-                actividad.id, correo, tipo, contenido, DatosSistema.ahora()));
-        exitoso = true;
-        dispose();
     }
 
     public boolean isExitoso() { return exitoso; }

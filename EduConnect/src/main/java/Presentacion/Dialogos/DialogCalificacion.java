@@ -4,6 +4,8 @@
  */
 package Presentacion.Dialogos;
 
+import DAO.CalificacionDAO;
+import Entidades.Calificacion;
 import Presentacion.DatosSistema;
 import java.awt.Color;
 import java.awt.Component;
@@ -11,6 +13,9 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -40,8 +45,7 @@ public class DialogCalificacion extends JDialog {
     private final JTextArea txtObservaciones = new JTextArea(4, 20);
     private boolean exitoso = false;
 
-    public DialogCalificacion(Dialog propietario, DatosSistema.Entrega entrega,
-                              DatosSistema.Actividad actividad) {
+    public DialogCalificacion(Dialog propietario, DatosSistema.Entrega entrega, DatosSistema.Actividad actividad) {
         super(propietario, true);
         this.entrega = entrega;
         this.actividad = actividad;
@@ -132,46 +136,80 @@ public class DialogCalificacion extends JDialog {
         b.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
     }
 
-    private void precargar() {
-        DatosSistema.Calificacion existente = DatosSistema.calificacionDeEntrega(entrega.id);
-        if (existente != null) {
-            txtCalificacion.setText(String.valueOf(existente.calificacion));
-            txtObservaciones.setText(existente.observaciones);
+    private boolean precargar() {
+        try {
+            CalificacionDAO dao = new CalificacionDAO();
+            Optional<Calificacion> resultado = dao.buscarPorEntrega(entrega.id);
+
+            if (resultado.isPresent()) {
+                Calificacion existente = resultado.get();
+
+                txtCalificacion.setText(String.valueOf(existente.getCalificacion()));
+                txtObservaciones.setText(existente.getObservaciones() != null ? existente.getObservaciones() : "");
+            }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar la calificación: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
 
-    private void guardar() {
+    private boolean guardar() {
         String texto = txtCalificacion.getText().trim();
+
         if (texto.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Ingresa una calificación.",
-                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Ingresa una calificación.", "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
+
         double valor;
+
         try {
             valor = Double.parseDouble(texto);
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "La calificación debe ser numérica.");
-            return;
+            return false;
         }
-        if (valor < 0 || valor > actividad.puntuacionMaxima) {
-            JOptionPane.showMessageDialog(this,
-                    "La calificación debe estar entre 0 y " + actividad.puntuacionMaxima + ".");
-            return;
-        }
-        String obs = txtObservaciones.getText().trim();
 
-        DatosSistema.Calificacion existente = DatosSistema.calificacionDeEntrega(entrega.id);
-        if (existente == null) {
-            DatosSistema.calificaciones.add(new DatosSistema.Calificacion(
-                    entrega.id, entrega.idActividad, entrega.correoEstudiante,
-                    valor, obs));
-        } else {
-            existente.calificacion = valor;
-            existente.observaciones = obs;
+        if (valor < 0 || valor > actividad.puntuacionMaxima) {
+            JOptionPane.showMessageDialog(this, "La calificación debe estar entre 0 y " + actividad.puntuacionMaxima + ".");
+            return false;
         }
-        exitoso = true;
-        dispose();
+
+        String observaciones = txtObservaciones.getText().trim();
+
+        try {
+            CalificacionDAO dao = new CalificacionDAO();
+            Optional<Calificacion> resultado = dao.buscarPorEntrega(entrega.id);
+
+            boolean guardado;
+
+            if (resultado.isPresent()) {
+                Calificacion existente = resultado.get();
+                Calificacion actualizada = new Calificacion(existente.getId(), entrega.id, actividad.id, entrega.correoEstudiante, valor, observaciones, new Date(), true);
+                guardado = dao.actualizar(actualizada);
+
+            } else {
+                Calificacion nueva = new Calificacion(UUID.randomUUID().toString(), entrega.id, actividad.id, entrega.correoEstudiante, valor, observaciones, new Date(), true);
+                guardado = dao.registrar(nueva);
+            }
+
+            if (!guardado) {
+                JOptionPane.showMessageDialog(this, "No fue posible guardar la calificación.", "Error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+
+            JOptionPane.showMessageDialog(this, "La calificación se guardó correctamente en MongoDB.", "Calificación registrada", JOptionPane.INFORMATION_MESSAGE);
+
+            exitoso = true;
+            dispose();
+            return true;
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al guardar la calificación: " + e.getMessage(), "Error de persistencia", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
     public boolean isExitoso() { return exitoso; }
