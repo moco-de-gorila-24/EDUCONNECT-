@@ -4,6 +4,7 @@
  */
 package Presentacion;
 
+import DAO.CargaMasivaDAO;
 import DAO.UsuarioDAO;
 import Entidades.TipoUsuario;
 import Entidades.Usuario;
@@ -29,7 +30,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -111,6 +112,7 @@ public class FrmLogin extends JFrame {
 
         JButton btnIniciar = crearBoton("Iniciar sesión", new Color(31, 78, 121));
         JButton btnRegistro = new JButton("Crear una cuenta");
+        JButton btnCargaMasiva = crearBoton("Cargar datos de prueba", new Color(75, 120, 90));
 
         btnRegistro.setFont(new Font("SansSerif", Font.PLAIN, 14));
         btnRegistro.setForeground(new Color(31, 78, 121));
@@ -118,6 +120,11 @@ public class FrmLogin extends JFrame {
         btnRegistro.setBorderPainted(false);
         btnRegistro.setFocusPainted(false);
         btnRegistro.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        btnCargaMasiva.setText("<html><center>Cargar datos<br>de prueba</center></html>");
+        btnCargaMasiva.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnCargaMasiva.setPreferredSize(new Dimension(130, 55));
+        btnCargaMasiva.setMaximumSize(new Dimension(130, 55));
 
         panelFormulario.add(lblBienvenida);
         panelFormulario.add(Box.createVerticalStrut(10));
@@ -138,11 +145,21 @@ public class FrmLogin extends JFrame {
         panelFormulario.add(Box.createVerticalStrut(8));
         panelFormulario.add(cmbTipoUsuario);
 
-        panelFormulario.add(Box.createVerticalStrut(28));
-        panelFormulario.add(btnIniciar);
+        JPanel accionesDerecha = new JPanel();
+        accionesDerecha.setLayout(new BoxLayout(accionesDerecha, BoxLayout.Y_AXIS));
+        accionesDerecha.setBackground(Color.WHITE);
+        accionesDerecha.add(btnIniciar);
+        accionesDerecha.add(Box.createVerticalStrut(12));
+        accionesDerecha.add(btnRegistro);
 
-        panelFormulario.add(Box.createVerticalStrut(12));
-        panelFormulario.add(btnRegistro);
+        JPanel acciones = new JPanel(new BorderLayout(12, 0));
+        acciones.setBackground(Color.WHITE);
+        acciones.setAlignmentX(Component.LEFT_ALIGNMENT);
+        acciones.add(btnCargaMasiva, BorderLayout.WEST);
+        acciones.add(accionesDerecha, BorderLayout.CENTER);
+
+        panelFormulario.add(Box.createVerticalStrut(28));
+        panelFormulario.add(acciones);
 
         panelPrincipal.add(panelIzquierdo, BorderLayout.WEST);
         panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
@@ -155,6 +172,64 @@ public class FrmLogin extends JFrame {
             new FrmRegistro().setVisible(true);
             dispose();
         });
+
+        btnCargaMasiva.addActionListener(e -> cargarDatosPrueba(btnCargaMasiva));
+    }
+
+    private void cargarDatosPrueba(JButton boton) {
+        int opcion = JOptionPane.showConfirmDialog(
+                this,
+                "Se insertarán los datos de prueba en MongoDB. ¿Deseas continuar?",
+                "Carga masiva",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (opcion != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        boton.setEnabled(false);
+        boton.setText("Cargando...");
+
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                return new CargaMasivaDAO().insertarDatosPrueba();
+            }
+
+            @Override
+            protected void done() {
+                boton.setEnabled(true);
+                boton.setText("<html><center>Cargar datos<br>de prueba</center></html>");
+
+                try {
+                    int insertados = get();
+
+                    if (insertados == 0) {
+                        JOptionPane.showMessageDialog(
+                                FrmLogin.this,
+                                "Los datos de prueba ya estaban cargados."
+                        );
+                    } else {
+                        JOptionPane.showMessageDialog(
+                                FrmLogin.this,
+                                "Carga completada. Se insertaron "
+                                        + insertados + " documentos."
+                        );
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+
+                    JOptionPane.showMessageDialog(
+                            FrmLogin.this,
+                            "No fue posible realizar la carga masiva:\n"
+                                    + causa.getMessage(),
+                            "Error de MongoDB",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+        }.execute();
     }
 
     private void iniciarSesion() {
@@ -198,13 +273,26 @@ public class FrmLogin extends JFrame {
                 return;
             }
 
-            DatosSistema.usuarioActual = new DatosSistema.Usuario(usuario.getNombre(), usuario.getCorreo(), usuario.getTelefono(), usuario.getPasswordHash(), usuario.getFechaNacimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), usuario.getTipoUsuario().name());
+            DatosSistema.usuarioActual = new DatosSistema.Usuario(
+                    usuario.getNombre(),
+                    usuario.getCorreo(),
+                    usuario.getTelefono(),
+                    usuario.getPasswordHash(),
+                    usuario.getFechaNacimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                    usuario.getTipoUsuario().name()
+            );
+
             JOptionPane.showMessageDialog(this, "Inicio de sesión exitoso.");
             new FrmPrincipal(usuario.getNombre(), usuario.getTipoUsuario().name()).setVisible(true);
 
             dispose();
         } catch (MongoException e) {
-            JOptionPane.showMessageDialog(this, "No fue posible conectar con MongoDB.\nVerifica que el servidor esté iniciado.", "Error de conexión", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No fue posible conectar con MongoDB.\nVerifica que el servidor esté iniciado.",
+                    "Error de conexión",
+                    JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 
@@ -220,7 +308,9 @@ public class FrmLogin extends JFrame {
         campo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         campo.setPreferredSize(new Dimension(300, 42));
         campo.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        campo.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(210, 215, 225)), new EmptyBorder(8, 12, 8, 12)));
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(210, 215, 225)),
+                new EmptyBorder(8, 12, 8, 12)));
         campo.setToolTipText(texto);
     }
 
