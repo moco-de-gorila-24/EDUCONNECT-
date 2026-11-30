@@ -4,6 +4,10 @@
  */
 package Presentacion.Paneles;
 
+import DAO.CalificacionDAO;
+import DAO.EntregaDAO;
+import Entidades.Calificacion;
+import Entidades.Entrega;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogCalificacion;
@@ -14,6 +18,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -42,10 +47,13 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
 
     private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Actividad", "Estudiante", "Tipo", "Fecha y hora", "Calificación"}, 0) {
         @Override
-        public boolean isCellEditable(int r, int c) { return false; }
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
     };
+
     private final JTable tabla = new JTable(modelo);
-    private final List<DatosSistema.Entrega> lista = new ArrayList<>();
+    private final List<Entrega> lista = new ArrayList<>();
 
     public PanelRevisarEntregas() {
         setLayout(new BorderLayout(0, 15));
@@ -72,6 +80,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
 
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         acciones.setBackground(FONDO);
+
         JButton btnCalificar = new JButton("Calificar entrega seleccionada");
         btnCalificar.setFont(BOTON);
         btnCalificar.setBackground(AZUL);
@@ -79,6 +88,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
         btnCalificar.setFocusPainted(false);
         btnCalificar.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
         btnCalificar.addActionListener(e -> calificar());
+
         acciones.add(btnCalificar);
         add(acciones, BorderLayout.SOUTH);
 
@@ -89,45 +99,77 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
     public boolean refrescar() {
         modelo.setRowCount(0);
         lista.clear();
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosDelProfesor(correo)) {
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                for (DatosSistema.Entrega e : DatosSistema.entregasDeActividad(a.id)) {
-                    DatosSistema.Calificacion cal = DatosSistema.calificacionDeEntrega(e.id);
-                    String valor = cal == null ? "Sin calificar" : String.format("%.1f", cal.calificacion);
-                    lista.add(e);
-                    modelo.addRow(new Object[]{
-                            c.nombre, a.titulo, nombreEstudiante(e.correoEstudiante),
-                            e.tipo, e.fechaHoraEntrega, valor
-                    });
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
+        }
+
+        String correoProfesor = DatosSistema.usuarioActual.correo;
+
+        try {
+            EntregaDAO entregaDAO = new EntregaDAO();
+            CalificacionDAO calificacionDAO = new CalificacionDAO();
+
+            for (DatosSistema.Curso curso : DatosSistema.cursosDelProfesor(correoProfesor)) {
+                for (DatosSistema.Actividad actividad : DatosSistema.actividadesDelCurso(curso.id)) {
+
+                    List<Entrega> entregas = entregaDAO.consultarPorActividad(actividad.id);
+
+                    for (Entrega entrega : entregas) {
+
+                        Optional<Calificacion> calificacion = calificacionDAO.buscarPorEntrega(entrega.getId());
+                        String valor = calificacion.isPresent() ? String.format("%.1f", calificacion.get().getCalificacion()) : "Sin calificar";
+
+                        lista.add(entrega);
+
+                        modelo.addRow(new Object[]{
+                            curso.nombre,
+                            actividad.titulo,
+                            nombreEstudiante(entrega.getCorreoEstudiante()),
+                            entrega.getTipo(),
+                            entrega.getFechaHoraEntrega(),
+                            valor
+                        });
+                    }
                 }
             }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar las entregas: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        return true;
     }
 
     private String nombreEstudiante(String correo) {
-        DatosSistema.Usuario u = DatosSistema.buscarUsuarioPorCorreo(correo);
-        return u != null ? u.nombre : correo;
+        DatosSistema.Usuario usuario = DatosSistema.buscarUsuarioPorCorreo(correo);
+        return usuario != null ? usuario.nombre : correo;
     }
 
-    private void calificar() {
+    private boolean calificar() {
         int fila = tabla.getSelectedRow();
+
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona una entrega.",
-                    "Sin selección", JOptionPane.INFORMATION_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Selecciona una entrega.", "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+            return false;
         }
-        DatosSistema.Entrega e = lista.get(fila);
-        DatosSistema.Actividad a = DatosSistema.buscarActividadPorId(e.idActividad);
-        if (a == null) {
-            JOptionPane.showMessageDialog(this,
-                    "La actividad asociada no existe.", "Error",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
+
+        Entrega entrega = lista.get(tabla.convertRowIndexToModel(fila));
+        DatosSistema.Actividad actividad = DatosSistema.buscarActividadPorId(entrega.getActividadId());
+
+        if (actividad == null) {
+            JOptionPane.showMessageDialog(this, "No se encontró la actividad asociada a esta entrega.", "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        DialogCalificacion dlg = new DialogCalificacion(SwingUtilities.getWindowAncestor(this), e, a);
+
+        DialogCalificacion dlg = new DialogCalificacion(SwingUtilities.getWindowAncestor(this), entrega, actividad);
         dlg.setVisible(true);
-        if (dlg.isExitoso()) refrescar();
+
+        if (dlg.isExitoso()) {
+            refrescar();
+            return true;
+        }
+
+        return false;
     }
 }

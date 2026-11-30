@@ -28,6 +28,7 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import Presentacion.DatosSistema;
 import java.awt.Window;
+import java.io.File;
 import java.util.Date;
 import java.util.UUID;
 
@@ -48,6 +49,7 @@ public class DialogEntrega extends JDialog {
     private final JTextField txtContenido = new JTextField();
     private final JButton btnExaminar = new JButton("Examinar");
     private boolean exitoso = false;
+    private File archivoSeleccionado = null;
 
     public DialogEntrega(Window propietario, DatosSistema.Actividad actividad) {
         super(propietario, ModalityType.APPLICATION_MODAL);
@@ -128,6 +130,11 @@ public class DialogEntrega extends JDialog {
 
         btnExaminar.setFont(new Font("Tahoma", Font.PLAIN, 12));
         btnExaminar.addActionListener(e -> elegirArchivo());
+        
+        rbArchivo.addActionListener(e -> cambiarModoEntrega());
+        rbUrl.addActionListener(e -> cambiarModoEntrega());
+
+        cambiarModoEntrega();
 
         JPanel filaContenido = new JPanel(new BorderLayout(8, 0));
         filaContenido.setBackground(Color.WHITE);
@@ -165,33 +172,71 @@ public class DialogEntrega extends JDialog {
         b.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
     }
 
-    private void elegirArchivo() {
+    private boolean elegirArchivo() {
         JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Seleccionar archivo de entrega");
+        chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+
         int opcion = chooser.showOpenDialog(this);
+
         if (opcion == JFileChooser.APPROVE_OPTION) {
-            txtContenido.setText(chooser.getSelectedFile().getAbsolutePath());
+            File archivo = chooser.getSelectedFile();
+
+            if (!archivo.exists() || !archivo.isFile() || !archivo.canRead()) {
+                JOptionPane.showMessageDialog(this, "El archivo seleccionado no es válido o no se puede leer.", "Archivo inválido", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            archivoSeleccionado = archivo;
+            txtContenido.setText(archivo.getAbsolutePath());
             rbArchivo.setSelected(true);
+            cambiarModoEntrega();
+            return true;
         }
+
+        return false;
     }
 
     private boolean enviar() {
-        String contenido = txtContenido.getText().trim();
-
-        if (contenido.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Indica un archivo o una URL para entregar.", "Datos incompletos", JOptionPane.WARNING_MESSAGE);
-            return false;
-        }
-
-        String tipo = rbArchivo.isSelected() ? "Archivo" : "URL";
-
-        if (tipo.equals("URL") && !contenido.matches("^https?://.+")) {
-            JOptionPane.showMessageDialog(this, "La URL debe iniciar con http:// o https://");
-            return false;
-        }
-
         if (DatosSistema.usuarioActual == null) {
             JOptionPane.showMessageDialog(this, "Debes iniciar sesión para realizar una entrega.");
             return false;
+        }
+
+        String tipo;
+        String contenido;
+
+        if (rbArchivo.isSelected()) {
+            tipo = "Archivo";
+
+            if (archivoSeleccionado == null || !archivoSeleccionado.exists() || !archivoSeleccionado.isFile() || !archivoSeleccionado.canRead()) {
+                JOptionPane.showMessageDialog(this, "Debes seleccionar un archivo válido mediante Examinar.", "Archivo requerido", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            contenido = archivoSeleccionado.getAbsolutePath();
+
+        } else {
+            tipo = "URL";
+            contenido = txtContenido.getText().trim();
+
+            if (contenido.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Escribe la URL de tu entrega.", "URL requerida", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            try {
+                java.net.URI uri = new java.net.URI(contenido);
+
+                if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme())) || uri.getHost() == null) {
+                    JOptionPane.showMessageDialog(this, "Ingresa una URL válida que comience con http:// o https://.");
+                    return false;
+                }
+
+            } catch (java.net.URISyntaxException e) {
+                JOptionPane.showMessageDialog(this, "La URL ingresada no tiene un formato válido.");
+                return false;
+            }
         }
 
         String correo = DatosSistema.usuarioActual.correo;
@@ -205,7 +250,7 @@ public class DialogEntrega extends JDialog {
                 return false;
             }
 
-            JOptionPane.showMessageDialog(this, "La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this,"La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
 
             exitoso = true;
             dispose();
@@ -216,5 +261,23 @@ public class DialogEntrega extends JDialog {
         }
     }
 
-    public boolean isExitoso() { return exitoso; }
+    public boolean isExitoso() { 
+        return exitoso; 
+    }
+    
+    private boolean cambiarModoEntrega() {
+        if (rbArchivo.isSelected()) {
+            txtContenido.setEditable(false);
+            txtContenido.setToolTipText("Selecciona un archivo mediante el botón Examinar.");
+            btnExaminar.setEnabled(true);
+            return true;
+        } else {
+            txtContenido.setEditable(true);
+            txtContenido.setToolTipText("Escribe la URL de tu entrega.");
+            btnExaminar.setEnabled(false);
+            archivoSeleccionado = null;
+            txtContenido.setText("");
+            return true;
+        }
+    }
 }

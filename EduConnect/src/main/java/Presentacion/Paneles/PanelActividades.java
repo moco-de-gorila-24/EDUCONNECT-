@@ -4,6 +4,8 @@
  */
 package Presentacion.Paneles;
 
+import DAO.EntregaDAO;
+import Entidades.Entrega;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogEntrega;
@@ -13,6 +15,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -33,18 +36,20 @@ import javax.swing.table.DefaultTableModel;
  * @author Jorge
  */
 public class PanelActividades extends JPanel implements IRefrescable {
-
+    
     private static final Font TITULO = new Font("Verdana", Font.BOLD, 20);
     private static final Font SUBTITULO = new Font("Tahoma", Font.PLAIN, 13);
     private static final Font BOTON = new Font("Tahoma", Font.BOLD, 12);
     private static final Color AZUL = new Color(31, 78, 121);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Curso", "Actividad", "Fecha límite", "Puntaje máx.", "Estado"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Actividad", "Fecha límite", "Puntaje máx.", "Estado"}, 0) {
         @Override
-        public boolean isCellEditable(int r, int c) { return false; }
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
     };
+
     private final JTable tabla = new JTable(modelo);
     private List<DatosSistema.Actividad> lista = new ArrayList<>();
 
@@ -90,34 +95,78 @@ public class PanelActividades extends JPanel implements IRefrescable {
     public boolean refrescar() {
         modelo.setRowCount(0);
         lista.clear();
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosInscritos(correo)) {
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                lista.add(a);
-                boolean entregada = DatosSistema.entregaDeEstudiante(a.id, correo) != null;
-                modelo.addRow(new Object[]{
-                        c.nombre, a.titulo, a.fechaLimite,
-                        String.format("%.1f", a.puntuacionMaxima),
-                        entregada ? "Entregada" : "Pendiente"
-                });
-            }
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
         }
-        return true;
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            EntregaDAO entregaDAO = new EntregaDAO();
+
+            for (DatosSistema.Curso curso : DatosSistema.cursosInscritos(correo)) {
+                for (DatosSistema.Actividad actividad : DatosSistema.actividadesDelCurso(curso.id)) {
+
+                    lista.add(actividad);
+                    Optional<Entrega> entrega = entregaDAO.buscarPorActividadYEstudiante(actividad.id, correo);
+
+                    modelo.addRow(new Object[]{
+                        curso.nombre,
+                        actividad.titulo,
+                        actividad.fechaLimite,
+                        String.format("%.1f", actividad.puntuacionMaxima),
+                        entrega.isPresent() ? "Entregada" : "Pendiente"
+                    });
+                }
+            }
+
+            return true;
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar las entregas: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
-    private void entregar() {
+    private boolean entregar() {
         int fila = tabla.getSelectedRow();
+
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona una actividad.",
-                    "Sin selección", JOptionPane.INFORMATION_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Selecciona una actividad.", "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+            return false;
         }
-        DatosSistema.Actividad a = lista.get(fila);
-        DialogEntrega dlg = new DialogEntrega(SwingUtilities.getWindowAncestor(this), a);
-        dlg.setVisible(true);
-        if (dlg.isExitoso()) {
-            JOptionPane.showMessageDialog(this, "Entrega registrada.");
-            refrescar();
+
+        if (DatosSistema.usuarioActual == null) {
+            JOptionPane.showMessageDialog(this, "Debes iniciar sesión.");
+            return false;
+        }
+
+        DatosSistema.Actividad actividad = lista.get(tabla.convertRowIndexToModel(fila));
+
+        try {
+            EntregaDAO dao = new EntregaDAO();
+            Optional<Entrega> existente = dao.buscarPorActividadYEstudiante(actividad.id, DatosSistema.usuarioActual.correo);
+
+            if (existente.isPresent()) {
+                JOptionPane.showMessageDialog(this, "Ya registraste una entrega para esta actividad.", "Entrega existente", JOptionPane.INFORMATION_MESSAGE);
+                refrescar();
+                return false;
+            }
+
+            DialogEntrega dlg = new DialogEntrega(SwingUtilities.getWindowAncestor(this), actividad);
+            dlg.setVisible(true);
+
+            if (dlg.isExitoso()) {
+                refrescar();
+                return true;
+            }
+            
+            return false;
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible verificar la entrega: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
 }
