@@ -4,6 +4,12 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
+import DAO.CalificacionDAO;
+import DAO.CursoDAO;
+import Entidades.Actividad;
+import Entidades.Calificacion;
+import Entidades.Curso;
 import Interfaces.IRefrescable;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -17,6 +23,8 @@ import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import Presentacion.DatosSistema;
+import java.util.Optional;
+import javax.swing.JOptionPane;
 
 /**
  * Panel de calificaciones para el rol Estudiante.
@@ -24,16 +32,18 @@ import Presentacion.DatosSistema;
  * @author Jorge
  */
 public class PanelCalificaciones extends JPanel implements IRefrescable {
-
+    
     private static final Font TITULO = new Font("Verdana", Font.BOLD, 20);
     private static final Font SUBTITULO = new Font("Tahoma", Font.PLAIN, 13);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Curso", "Actividad", "Calificación", "Observaciones"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Actividad", "Calificación", "Observaciones"}, 0) {
         @Override
-        public boolean isCellEditable(int r, int c) { return false; }
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
     };
+
     private final JTable tabla = new JTable(modelo);
 
     public PanelCalificaciones() {
@@ -65,19 +75,41 @@ public class PanelCalificaciones extends JPanel implements IRefrescable {
     @Override
     public boolean refrescar() {
         modelo.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Calificacion cal : DatosSistema.calificaciones) {
-            if (!cal.correoEstudiante.equalsIgnoreCase(correo)) continue;
-            DatosSistema.Actividad a = DatosSistema.buscarActividadPorId(cal.idActividad);
-            if (a == null) continue;
-            DatosSistema.Curso c = DatosSistema.buscarCursoPorId(a.idCurso);
-            modelo.addRow(new Object[]{
-                    c != null ? c.nombre : "—",
-                    a.titulo,
-                    String.format("%.1f / %.1f", cal.calificacion, a.puntuacionMaxima),
-                    cal.observaciones
-            });
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
         }
-        return true;
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            CalificacionDAO calificacionDAO = new CalificacionDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
+            CursoDAO cursoDAO = new CursoDAO();
+
+            for (Calificacion calificacion : calificacionDAO.consultarPorEstudiante(correo)) {
+                Optional<Actividad> resultadoActividad = actividadDAO.buscarPorId(calificacion.getActividadId());
+
+                if (resultadoActividad.isEmpty()) {
+                    continue;
+                }
+
+                Actividad actividad = resultadoActividad.get();
+                Optional<Curso> resultadoCurso = cursoDAO.buscarPorId(actividad.getIdCurso());
+                String nombreCurso = resultadoCurso.isPresent() ? resultadoCurso.get().getNombre() : "Curso no disponible";
+
+                modelo.addRow(new Object[]{
+                    nombreCurso,
+                    actividad.getTitulo(),
+                    String.format("%.1f / %.1f", calificacion.getCalificacion(), actividad.getPuntuacionMaxima()),
+                    calificacion.getObservaciones() == null ? "" : calificacion.getObservaciones()
+                });
+            }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar las calificaciones: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 }

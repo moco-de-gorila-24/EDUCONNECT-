@@ -4,14 +4,26 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
+import DAO.CalificacionDAO;
+import DAO.CursoDAO;
+import DAO.EntregaDAO;
+import DAO.InscripcionDAO;
+import Entidades.Actividad;
+import Entidades.Calificacion;
+import Entidades.Curso;
+import Entidades.Entrega;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
+import java.util.List;
+import java.util.Optional;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -30,11 +42,13 @@ public class PanelHistorialAcademico extends JPanel implements IRefrescable {
     private static final Font SUBTITULO = new Font("Tahoma", Font.PLAIN, 13);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Curso", "Actividad", "Fecha límite", "Entrega", "Calificación", "Observaciones"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Actividad", "Fecha límite", "Entrega", "Calificación", "Observaciones"}, 0) {
         @Override
-        public boolean isCellEditable(int r, int c) { return false; }
+        public boolean isCellEditable(int r, int c) {
+            return false;
+        }
     };
+
     private final JTable tabla = new JTable(modelo);
 
     public PanelHistorialAcademico() {
@@ -66,20 +80,64 @@ public class PanelHistorialAcademico extends JPanel implements IRefrescable {
     @Override
     public boolean refrescar() {
         modelo.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosInscritos(correo)) {
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                DatosSistema.Entrega e = DatosSistema.entregaDeEstudiante(a.id, correo);
-                DatosSistema.Calificacion cal = e != null
-                        ? DatosSistema.calificacionDeEntrega(e.id) : null;
-                modelo.addRow(new Object[]{
-                        c.nombre, a.titulo, a.fechaLimite,
-                        e == null ? "Sin entrega" : e.fechaHoraEntrega,
-                        cal == null ? "—" : String.format("%.1f / %.1f", cal.calificacion, a.puntuacionMaxima),
-                        cal == null ? "" : cal.observaciones
-                });
-            }
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
         }
-        return true;
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            InscripcionDAO inscripcionDAO = new InscripcionDAO();
+            CursoDAO cursoDAO = new CursoDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
+            EntregaDAO entregaDAO = new EntregaDAO();
+            CalificacionDAO calificacionDAO = new CalificacionDAO();
+            var inscripciones = inscripcionDAO.consultarPorEstudiante(correo);
+
+            for (var inscripcion : inscripciones) {
+                Optional<Curso> resultadoCurso = cursoDAO.buscarPorId(inscripcion.getCursoId());
+
+                if (resultadoCurso.isEmpty()) {
+                    continue;
+                }
+
+                Curso curso = resultadoCurso.get();
+                List<Actividad> actividades = actividadDAO.consultarPorCurso(curso.getId());
+
+                for (Actividad actividad : actividades) {
+                    Optional<Entrega> resultadoEntrega = entregaDAO.buscarPorActividadYEstudiante(actividad.getId(), correo);
+                    String fechaEntrega = "Sin entrega";
+                    String valorCalificacion = "—";
+                    String observaciones = "";
+
+                    if (resultadoEntrega.isPresent()) {
+                        Entrega entrega = resultadoEntrega.get();
+                        fechaEntrega = String.valueOf(entrega.getFechaHoraEntrega());
+                        Optional<Calificacion> resultadoCalificacion = calificacionDAO.buscarPorEntrega(entrega.getId());
+
+                        if (resultadoCalificacion.isPresent()) {
+                            Calificacion calificacion = resultadoCalificacion.get();
+                            valorCalificacion = String.format("%.1f / %.1f", calificacion.getCalificacion(), actividad.getPuntuacionMaxima());
+                            observaciones = calificacion.getObservaciones() == null ? "" : calificacion.getObservaciones();
+                        }
+                    }
+
+                    modelo.addRow(new Object[]{
+                        curso.getNombre(),
+                        actividad.getTitulo(),
+                        actividad.getFechaLimite(),
+                        fechaEntrega,
+                        valorCalificacion,
+                        observaciones
+                    });
+                }
+            }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar el historial académico: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 }

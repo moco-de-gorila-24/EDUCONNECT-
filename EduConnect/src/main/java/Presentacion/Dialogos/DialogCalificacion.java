@@ -5,7 +5,10 @@
 package Presentacion.Dialogos;
 
 import DAO.CalificacionDAO;
+import DAO.UsuarioDAO;
+import Entidades.Actividad;
 import Entidades.Calificacion;
+import Entidades.Usuario;
 import Presentacion.DatosSistema;
 import java.awt.Color;
 import java.awt.Component;
@@ -40,12 +43,12 @@ public class DialogCalificacion extends JDialog {
     private static final Font CAMPO = new Font("Tahoma", Font.PLAIN, 13);
 
     private final Entidades.Entrega entrega;
-    private final DatosSistema.Actividad actividad;
+    private final Actividad actividad;
     private final JTextField txtCalificacion = new JTextField();
     private final JTextArea txtObservaciones = new JTextArea(4, 20);
     private boolean exitoso = false;
 
-    public DialogCalificacion(Window propietario, Entidades.Entrega entrega, DatosSistema.Actividad actividad) {
+    public DialogCalificacion(Window propietario, Entidades.Entrega entrega, Actividad actividad) {
         super(propietario, ModalityType.APPLICATION_MODAL);
         this.entrega = entrega;
         this.actividad = actividad;
@@ -65,13 +68,13 @@ public class DialogCalificacion extends JDialog {
         panel.setBackground(Color.WHITE);
         panel.setBorder(new EmptyBorder(20, 25, 20, 25));
 
-        panel.add(info("Actividad", actividad.titulo));
+        panel.add(info("Actividad", actividad.getTitulo()));
         panel.add(info("Estudiante", nombreEstudiante()));
         panel.add(info("Tipo de entrega", entrega.getTipo()));
         panel.add(info("Contenido", entrega.getContenido()));
         panel.add(info("Fecha y hora de entrega",
         String.valueOf(entrega.getFechaHoraEntrega())));
-        panel.add(info("Puntaje máximo", String.valueOf(actividad.puntuacionMaxima)));
+        panel.add(info("Puntaje máximo", String.valueOf(actividad.getPuntuacionMaxima())));
         panel.add(Box.createVerticalStrut(10));
 
         JLabel lblCal = new JLabel("Calificación");
@@ -80,9 +83,7 @@ public class DialogCalificacion extends JDialog {
         lblCal.setAlignmentX(Component.LEFT_ALIGNMENT);
         txtCalificacion.setFont(CAMPO);
         txtCalificacion.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        txtCalificacion.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(210, 215, 225)),
-                new EmptyBorder(6, 10, 6, 10)));
+        txtCalificacion.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(210, 215, 225)), new EmptyBorder(6, 10, 6, 10)));
 
         JLabel lblObs = new JLabel("Observaciones");
         lblObs.setFont(ETIQUETA);
@@ -127,8 +128,12 @@ public class DialogCalificacion extends JDialog {
     }
 
     private String nombreEstudiante() {
-        DatosSistema.Usuario usuario = DatosSistema.buscarUsuarioPorCorreo(entrega.getCorreoEstudiante());
-        return usuario != null ? usuario.nombre : entrega.getCorreoEstudiante();
+        try {
+            Optional<Usuario> resultado = new UsuarioDAO().buscarPorCorreo(entrega.getCorreoEstudiante());
+            return resultado.isPresent() ? resultado.get().getNombre() : entrega.getCorreoEstudiante();
+        } catch (Exception e) {
+            return entrega.getCorreoEstudiante();
+        }
     }
     
     private void estilizar(JButton b, Color color) {
@@ -175,8 +180,8 @@ public class DialogCalificacion extends JDialog {
             return false;
         }
 
-        if (valor < 0 || valor > actividad.puntuacionMaxima) {
-            JOptionPane.showMessageDialog(this, "La calificación debe estar entre 0 y " + actividad.puntuacionMaxima + ".");
+        if (valor < 0 || valor > actividad.getPuntuacionMaxima()) {
+            JOptionPane.showMessageDialog(this, "La calificación debe estar entre 0 y " + actividad.getPuntuacionMaxima() + ".");
             return false;
         }
 
@@ -190,11 +195,11 @@ public class DialogCalificacion extends JDialog {
 
             if (resultado.isPresent()) {
                 Calificacion existente = resultado.get();
-                Calificacion actualizada = new Calificacion(existente.getId(), entrega.getId(), actividad.id, entrega.getCorreoEstudiante(), valor, observaciones, new Date(), true);
+                Calificacion actualizada = new Calificacion(existente.getId(), entrega.getId(), actividad.getId(), entrega.getCorreoEstudiante(), valor, observaciones, new Date(), true);
                 guardado = dao.actualizar(actualizada);
 
             } else {
-                Calificacion nueva = new Calificacion(UUID.randomUUID().toString(), entrega.getId(), actividad.id, entrega.getCorreoEstudiante(), valor, observaciones, new Date(), true);
+                Calificacion nueva = new Calificacion(UUID.randomUUID().toString(), entrega.getId(), actividad.getId(), entrega.getCorreoEstudiante(), valor, observaciones, new Date(), true);
                 guardado = dao.registrar(nueva);
             }
 

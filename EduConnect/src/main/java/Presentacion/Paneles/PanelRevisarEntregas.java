@@ -4,16 +4,21 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
 import DAO.CalificacionDAO;
+import DAO.CursoDAO;
 import DAO.EntregaDAO;
+import DAO.UsuarioDAO;
+import Entidades.Actividad;
 import Entidades.Calificacion;
+import Entidades.Curso;
 import Entidades.Entrega;
+import Entidades.Usuario;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogCalificacion;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
@@ -54,6 +59,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
 
     private final JTable tabla = new JTable(modelo);
     private final List<Entrega> lista = new ArrayList<>();
+    private final List<Actividad> actividades = new ArrayList<>();
 
     public PanelRevisarEntregas() {
         setLayout(new BorderLayout(0, 15));
@@ -99,6 +105,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
     public boolean refrescar() {
         modelo.setRowCount(0);
         lista.clear();
+        actividades.clear();
 
         if (DatosSistema.usuarioActual == null) {
             return false;
@@ -107,24 +114,27 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
         String correoProfesor = DatosSistema.usuarioActual.correo;
 
         try {
+            CursoDAO cursoDAO = new CursoDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
             EntregaDAO entregaDAO = new EntregaDAO();
             CalificacionDAO calificacionDAO = new CalificacionDAO();
+            List<Curso> cursos = cursoDAO.consultarPorProfesor(correoProfesor);
 
-            for (DatosSistema.Curso curso : DatosSistema.cursosDelProfesor(correoProfesor)) {
-                for (DatosSistema.Actividad actividad : DatosSistema.actividadesDelCurso(curso.id)) {
+            for (Curso curso : cursos) {
+                List<Actividad> actividadesCurso = actividadDAO.consultarPorCurso(curso.getId());
 
-                    List<Entrega> entregas = entregaDAO.consultarPorActividad(actividad.id);
+                for (Actividad actividad : actividadesCurso) {
+                    List<Entrega> entregas = entregaDAO.consultarPorActividad(actividad.getId());
 
                     for (Entrega entrega : entregas) {
-
-                        Optional<Calificacion> calificacion = calificacionDAO.buscarPorEntrega(entrega.getId());
-                        String valor = calificacion.isPresent() ? String.format("%.1f", calificacion.get().getCalificacion()) : "Sin calificar";
-
+                        Optional<Calificacion> resultadoCalificacion = calificacionDAO.buscarPorEntrega(entrega.getId());
+                        String valor = resultadoCalificacion.isPresent() ? String.format("%.1f", resultadoCalificacion.get().getCalificacion()) : "Sin calificar";
                         lista.add(entrega);
+                        actividades.add(actividad);
 
                         modelo.addRow(new Object[]{
-                            curso.nombre,
-                            actividad.titulo,
+                            curso.getNombre(),
+                            actividad.getTitulo(),
                             nombreEstudiante(entrega.getCorreoEstudiante()),
                             entrega.getTipo(),
                             entrega.getFechaHoraEntrega(),
@@ -142,8 +152,12 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
     }
 
     private String nombreEstudiante(String correo) {
-        DatosSistema.Usuario usuario = DatosSistema.buscarUsuarioPorCorreo(correo);
-        return usuario != null ? usuario.nombre : correo;
+        try {
+            Optional<Usuario> resultado = new UsuarioDAO().buscarPorCorreo(correo);
+            return resultado.isPresent() ? resultado.get().getNombre() : correo;
+        } catch (Exception e) {
+            return correo;
+        }
     }
 
     private boolean calificar() {
@@ -154,14 +168,9 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
             return false;
         }
 
-        Entrega entrega = lista.get(tabla.convertRowIndexToModel(fila));
-        DatosSistema.Actividad actividad = DatosSistema.buscarActividadPorId(entrega.getActividadId());
-
-        if (actividad == null) {
-            JOptionPane.showMessageDialog(this, "No se encontró la actividad asociada a esta entrega.", "Error", JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        Entrega entrega = lista.get(filaModelo);
+        Actividad actividad = actividades.get(filaModelo);
         DialogCalificacion dlg = new DialogCalificacion(SwingUtilities.getWindowAncestor(this), entrega, actividad);
         dlg.setVisible(true);
 
