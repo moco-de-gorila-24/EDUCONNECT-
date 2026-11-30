@@ -40,8 +40,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
     private static final Color AZUL = new Color(31, 78, 121);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Curso", "Actividad", "Estudiante", "Tipo", "Fecha y hora", "Calificación"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Actividad", "Estudiante", "Tipo", "Fecha y hora", "Calificación"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) { return false; }
     };
@@ -127,8 +126,7 @@ public class PanelRevisarEntregas extends JPanel implements IRefrescable {
                     JOptionPane.ERROR_MESSAGE);
             return;
         }
-        DialogCalificacion dlg = new DialogCalificacion(
-                (Dialog) SwingUtilities.getWindowAncestor(this), e, a);
+        DialogCalificacion dlg = new DialogCalificacion(SwingUtilities.getWindowAncestor(this), e, a);
         dlg.setVisible(true);
         if (dlg.isExitoso()) refrescar();
     }

@@ -9,7 +9,6 @@ import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogActividad;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
@@ -118,8 +117,7 @@ public class PanelGestionActividades extends JPanel implements IRefrescable {
     }
 
     private void abrirDialogo(DatosSistema.Actividad actividad) {
-        DialogActividad dlg = new DialogActividad(
-                (Dialog) SwingUtilities.getWindowAncestor(this), actividad);
+        DialogActividad dlg = new DialogActividad(SwingUtilities.getWindowAncestor(this), actividad);
         dlg.setVisible(true);
         if (dlg.isExitoso()) refrescar();
     }

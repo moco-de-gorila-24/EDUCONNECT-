@@ -8,7 +8,7 @@ import Presentacion.DatosSistema;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dialog;
+import java.awt.Window;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -43,21 +43,28 @@ public class DialogCurso extends JDialog {
     private final DatosSistema.Curso original;
     private boolean exitoso = false;
 
-    /** Constructor para crear un curso nuevo. */
-    public DialogCurso(Dialog propietario) {
+    /**
+     * Constructor para crear un curso nuevo.
+     */
+    public DialogCurso(Window propietario) {
         this(propietario, null);
     }
 
-    /** Constructor para editar un curso existente. */
-    public DialogCurso(Dialog propietario, DatosSistema.Curso curso) {
-        super(propietario, true);
+    /**
+     * Constructor para editar un curso existente.
+     */
+    public DialogCurso(Window propietario, DatosSistema.Curso curso) {
+        super(propietario, ModalityType.APPLICATION_MODAL);
         this.original = curso;
         setTitle(curso == null ? "Nuevo curso" : "Editar curso");
         setSize(460, 460);
         setLocationRelativeTo(propietario);
         setResizable(false);
         inicializar();
-        if (curso != null) precargar(curso);
+
+        if (curso != null) {
+            precargar(curso);
+        }
     }
 
     private void inicializar() {

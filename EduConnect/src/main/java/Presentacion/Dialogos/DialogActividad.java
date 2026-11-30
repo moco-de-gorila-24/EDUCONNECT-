@@ -6,7 +6,7 @@ package Presentacion.Dialogos;
 
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dialog;
+import java.awt.Window;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -50,20 +50,26 @@ public class DialogActividad extends JDialog {
     private final List<DatosSistema.Curso> cursos;
     private boolean exitoso = false;
 
-    public DialogActividad(Dialog propietario) {
+    public DialogActividad(Window propietario) {
         this(propietario, null);
     }
 
-    public DialogActividad(Dialog propietario, DatosSistema.Actividad actividad) {
-        super(propietario, true);
+    public DialogActividad(Window propietario, DatosSistema.Actividad actividad) {
+        super(propietario, ModalityType.APPLICATION_MODAL);
+
         this.original = actividad;
         this.cursos = DatosSistema.cursosDelProfesor(DatosSistema.usuarioActual.correo);
+
         setTitle(actividad == null ? "Nueva actividad" : "Editar actividad");
         setSize(500, 620);
         setLocationRelativeTo(propietario);
         setResizable(false);
+
         inicializar();
-        if (actividad != null) precargar(actividad);
+
+        if (actividad != null) {
+            precargar(actividad);
+        }
     }
 
     private void inicializar() {

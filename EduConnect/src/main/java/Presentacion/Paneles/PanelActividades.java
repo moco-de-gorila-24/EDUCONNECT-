@@ -9,7 +9,6 @@ import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogEntrega;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
@@ -114,8 +113,7 @@ public class PanelActividades extends JPanel implements IRefrescable {
             return;
         }
         DatosSistema.Actividad a = lista.get(fila);
-        DialogEntrega dlg = new DialogEntrega(
-                (Dialog) SwingUtilities.getWindowAncestor(this), a);
+        DialogEntrega dlg = new DialogEntrega(SwingUtilities.getWindowAncestor(this), a);
         dlg.setVisible(true);
         if (dlg.isExitoso()) {
             JOptionPane.showMessageDialog(this, "Entrega registrada.");

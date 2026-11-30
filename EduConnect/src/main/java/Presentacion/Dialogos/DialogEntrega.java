@@ -27,6 +27,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import Presentacion.DatosSistema;
+import java.awt.Window;
 import java.util.Date;
 import java.util.UUID;
 
@@ -48,13 +49,15 @@ public class DialogEntrega extends JDialog {
     private final JButton btnExaminar = new JButton("Examinar");
     private boolean exitoso = false;
 
-    public DialogEntrega(Dialog propietario, DatosSistema.Actividad actividad) {
-        super(propietario, true);
+    public DialogEntrega(Window propietario, DatosSistema.Actividad actividad) {
+        super(propietario, ModalityType.APPLICATION_MODAL);
         this.actividad = actividad;
+
         setTitle("Entregar actividad");
         setSize(500, 420);
         setLocationRelativeTo(propietario);
         setResizable(false);
+
         inicializar();
     }
 

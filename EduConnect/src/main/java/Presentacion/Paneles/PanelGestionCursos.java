@@ -9,9 +9,6 @@ import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogCurso;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dialog;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.List;
@@ -42,8 +39,7 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
     private static final Color ROJO = new Color(160, 60, 60);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Nombre", "Área", "Periodo", "Inscritos"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Nombre", "Área", "Periodo", "Inscritos"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) { return false; }
     };
@@ -119,7 +115,7 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
     }
 
     private void abrirDialogo(DatosSistema.Curso curso) {
-        DialogCurso dlg = new DialogCurso((Dialog) SwingUtilities.getWindowAncestor(this), curso);
+        DialogCurso dlg = new DialogCurso(SwingUtilities.getWindowAncestor(this), curso);
         dlg.setVisible(true);
         if (dlg.isExitoso()) refrescar();
     }

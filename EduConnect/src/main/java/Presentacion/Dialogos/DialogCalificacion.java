@@ -13,6 +13,7 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Window;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,14 +46,16 @@ public class DialogCalificacion extends JDialog {
     private final JTextArea txtObservaciones = new JTextArea(4, 20);
     private boolean exitoso = false;
 
-    public DialogCalificacion(Dialog propietario, DatosSistema.Entrega entrega, DatosSistema.Actividad actividad) {
-        super(propietario, true);
+    public DialogCalificacion(Window propietario, DatosSistema.Entrega entrega, DatosSistema.Actividad actividad) {
+        super(propietario, ModalityType.APPLICATION_MODAL);
         this.entrega = entrega;
         this.actividad = actividad;
+
         setTitle("Calificar entrega");
         setSize(500, 500);
         setLocationRelativeTo(propietario);
         setResizable(false);
+
         inicializar();
         precargar();
     }
