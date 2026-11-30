@@ -4,6 +4,8 @@
  */
 package Presentacion.Dialogos;
 
+import DAO.CursoDAO;
+import Entidades.Curso;
 import Presentacion.DatosSistema;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -12,6 +14,7 @@ import java.awt.Window;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.UUID;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -153,34 +156,59 @@ public class DialogCurso extends JDialog {
         txtPeriodo.setText(c.periodo);
     }
 
-    private void guardar() {
+    private boolean guardar() {
         String nombre = txtNombre.getText().trim();
         String descripcion = txtDescripcion.getText().trim();
         String area = txtArea.getText().trim();
         String periodo = txtPeriodo.getText().trim();
 
         if (nombre.isEmpty() || descripcion.isEmpty() || area.isEmpty() || periodo.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Completa todos los campos.",
-                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        if (nombre.length() < 3) {
-            JOptionPane.showMessageDialog(this, "El nombre debe tener al menos 3 caracteres.");
-            return;
+            JOptionPane.showMessageDialog(this, "Completa todos los campos.", "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
 
-        if (original == null) {
-            DatosSistema.cursos.add(new DatosSistema.Curso(
-                    nombre, descripcion, area, periodo,
-                    DatosSistema.usuarioActual.correo));
-        } else {
-            original.nombre = nombre;
-            original.descripcion = descripcion;
-            original.area = area;
-            original.periodo = periodo;
+        if (nombre.length() < 3) {
+            JOptionPane.showMessageDialog(this, "El nombre debe tener al menos 3 caracteres.");
+            return false;
         }
-        exitoso = true;
-        dispose();
+
+        if (DatosSistema.usuarioActual == null) {
+            JOptionPane.showMessageDialog(this, "No hay un profesor con sesión iniciada.");
+            return false;
+        }
+
+        try {
+            CursoDAO dao = new CursoDAO();
+            String id = original == null ? UUID.randomUUID().toString() : original.id;
+            Curso curso = new Curso(id, nombre, descripcion, area, periodo, DatosSistema.usuarioActual.correo, true);
+            boolean guardado;
+
+            if (original == null) {
+                guardado = dao.registrar(curso);
+            } else {
+                guardado = dao.actualizar(curso);
+            }
+
+            if (!guardado) {
+                JOptionPane.showMessageDialog(this, "No se pudo guardar el curso.", "Error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+
+            if (original != null) {
+                original.nombre = nombre;
+                original.descripcion = descripcion;
+                original.area = area;
+                original.periodo = periodo;
+            }
+
+            exitoso = true;
+            JOptionPane.showMessageDialog(this, "El curso se guardó correctamente en MongoDB.", "Curso registrado", JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al guardar el curso: " + e.getMessage(), "Error de persistencia", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
     /** Indica si el usuario guardó los cambios. */

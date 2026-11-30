@@ -4,6 +4,10 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
+import DAO.CursoDAO;
+import Entidades.Actividad;
+import Entidades.Curso;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogActividad;
@@ -103,17 +107,39 @@ public class PanelGestionActividades extends JPanel implements IRefrescable {
     public boolean refrescar() {
         modelo.setRowCount(0);
         lista.clear();
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosDelProfesor(correo)) {
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                lista.add(a);
-                modelo.addRow(new Object[]{
-                        c.nombre, a.titulo, a.fechaPublicacion, a.fechaLimite,
-                        String.format("%.1f", a.puntuacionMaxima)
-                });
-            }
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
         }
-        return true;
+
+        try {
+            CursoDAO cursoDAO = new CursoDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
+            List<Curso> cursos = cursoDAO.consultarPorProfesor(DatosSistema.usuarioActual.correo);
+
+            for (Curso cursoBD : cursos) {
+                List<Actividad> actividades = actividadDAO.consultarPorCurso(cursoBD.getId());
+
+                for (Actividad actividadBD : actividades) {
+                    DatosSistema.Actividad actividad = new DatosSistema.Actividad(actividadBD.getIdCurso(), actividadBD.getTitulo(), actividadBD.getDescripcion(), actividadBD.getFechaPublicacion(), actividadBD.getFechaLimite(), actividadBD.getPuntuacionMaxima());
+                    actividad.id = actividadBD.getId();
+                    lista.add(actividad);
+
+                    modelo.addRow(new Object[]{
+                        cursoBD.getNombre(),
+                        actividad.titulo,
+                        actividad.fechaPublicacion,
+                        actividad.fechaLimite,
+                        String.format("%.1f", actividad.puntuacionMaxima)
+                    });
+                }
+            }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar las actividades: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
     private void abrirDialogo(DatosSistema.Actividad actividad) {

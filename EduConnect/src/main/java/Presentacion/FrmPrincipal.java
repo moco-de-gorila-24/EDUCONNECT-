@@ -46,6 +46,11 @@ public class FrmPrincipal extends JFrame {
     private final Color FONDO = new Color(245, 247, 250);
 
     public FrmPrincipal(String nombreUsuario, String tipoUsuario) {
+        if (!Persistencia.MongoDBConexion.probarConexion()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "No se pudo establecer conexión con MongoDB.", "Error de conexión",
+            javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+        
         this.nombreUsuario = nombreUsuario;
         this.tipoUsuario = tipoUsuario;
 

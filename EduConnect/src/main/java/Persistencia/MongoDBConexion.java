@@ -7,6 +7,7 @@ package Persistencia;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoDatabase;
+import org.bson.Document;
 
 /**
  *
@@ -17,38 +18,33 @@ public class MongoDBConexion {
     private static final String NOMBRE_BD = "educonnect";
     private static MongoClient cliente;
 
-    /**
-     * Obtiene la conexión con MongoDB.
-     * @return Cliente de MongoDB.
-     */
     public static MongoClient obtenerCliente() {
         if (cliente == null) {
             cliente = MongoClients.create(URI);
         }
-
         return cliente;
     }
 
-    /**
-     * Obtiene la base de datos EduConnect.
-     * @return Base de datos.
-     */
     public static MongoDatabase obtenerBaseDatos() {
         return obtenerCliente().getDatabase(NOMBRE_BD);
     }
 
-    /**
-     * Cierra la conexión con MongoDB.
-     * @return true si se cerró la conexión.
-     */
+    public static boolean probarConexion() {
+        try {
+            Document respuesta = obtenerBaseDatos().runCommand(new Document("ping", 1));
+            return respuesta.getDouble("ok") == 1.0 || respuesta.getInteger("ok", 0) == 1;
+        } catch (Exception e) {
+            System.err.println("Error de conexión con MongoDB: " + e.getMessage());
+            return false;
+        }
+    }
+
     public static boolean cerrarConexion() {
         if (cliente != null) {
             cliente.close();
             cliente = null;
-
             return true;
         }
-
         return false;
     }
 }

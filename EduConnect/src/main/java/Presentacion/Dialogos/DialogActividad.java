@@ -4,6 +4,10 @@
  */
 package Presentacion.Dialogos;
 
+import DAO.ActividadDAO;
+import DAO.CursoDAO;
+import Entidades.Actividad;
+import Entidades.Curso;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Window;
@@ -28,6 +32,8 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import Presentacion.DatosSistema;
+import java.util.ArrayList;
+import java.util.UUID;
 
 /**
  * Diálogo para crear o editar una actividad académica.
@@ -58,7 +64,7 @@ public class DialogActividad extends JDialog {
         super(propietario, ModalityType.APPLICATION_MODAL);
 
         this.original = actividad;
-        this.cursos = DatosSistema.cursosDelProfesor(DatosSistema.usuarioActual.correo);
+        this.cursos = cargarCursosProfesor();
 
         setTitle(actividad == null ? "Nueva actividad" : "Editar actividad");
         setSize(500, 620);
@@ -190,59 +196,86 @@ public class DialogActividad extends JDialog {
         txtPuntuacion.setText(String.valueOf(a.puntuacionMaxima));
     }
 
-    private void guardar() {
+    private boolean guardar() {
         if (cursos.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Primero debes crear un curso.", "Sin cursos",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Primero debes crear un curso.", "Sin cursos", JOptionPane.WARNING_MESSAGE);
+            return false;
         }
+
         String titulo = txtTitulo.getText().trim();
         String descripcion = txtDescripcion.getText().trim();
         String fechaPub = txtFechaPub.getText().trim();
         String fechaLim = txtFechaLim.getText().trim();
         String puntuacion = txtPuntuacion.getText().trim();
 
-        if (titulo.isEmpty() || descripcion.isEmpty() || fechaPub.isEmpty()
-                || fechaLim.isEmpty() || puntuacion.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Completa todos los campos.",
-                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
-            return;
+        if (titulo.isEmpty() || descripcion.isEmpty() || fechaPub.isEmpty() || fechaLim.isEmpty() || puntuacion.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Completa todos los campos.");
+            return false;
         }
+
         if (!validarFecha(fechaPub) || !validarFecha(fechaLim)) {
-            JOptionPane.showMessageDialog(this,
-                    "Las fechas deben ser válidas (dd/MM/yyyy).");
-            return;
+            JOptionPane.showMessageDialog(this, "Las fechas deben ser válidas (dd/MM/yyyy).");
+            return false;
         }
+        
         double max;
+
         try {
             max = Double.parseDouble(puntuacion);
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this,
-                    "La puntuación máxima debe ser numérica.");
-            return;
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "La puntuación máxima debe ser numérica.");
+            return false;
         }
-        if (max <= 0 || max > 100) {
-            JOptionPane.showMessageDialog(this,
-                    "La puntuación máxima debe estar entre 1 y 100.");
-            return;
+
+        if (!Double.isFinite(max) || max <= 0 || max > 100) {
+            JOptionPane.showMessageDialog(this, "La puntuación máxima debe estar entre 1 y 100.");
+            return false;
+        }
+
+        if (cmbCurso.getSelectedIndex() < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona un curso.");
+            return false;
         }
 
         String idCurso = cursos.get(cmbCurso.getSelectedIndex()).id;
 
-        if (original == null) {
-            DatosSistema.actividades.add(new DatosSistema.Actividad(
-                    idCurso, titulo, descripcion, fechaPub, fechaLim, max));
-        } else {
-            original.idCurso = idCurso;
-            original.titulo = titulo;
-            original.descripcion = descripcion;
-            original.fechaPublicacion = fechaPub;
-            original.fechaLimite = fechaLim;
-            original.puntuacionMaxima = max;
+        try {
+            ActividadDAO dao = new ActividadDAO();
+            String id = original == null ? UUID.randomUUID().toString() : original.id;
+            Actividad actividad = new Actividad(id, idCurso, titulo, descripcion, fechaPub, fechaLim, max, true);
+            boolean guardado;
+
+            if (original == null) {
+                guardado = dao.registrar(actividad);
+            } else {
+                guardado = dao.actualizar(actividad);
+            }
+
+            if (!guardado) {
+                JOptionPane.showMessageDialog(this, "No se pudo guardar la actividad.");
+                return false;
+            }
+
+            if (original != null) {
+                original.idCurso = idCurso;
+                original.titulo = titulo;
+                original.descripcion = descripcion;
+                original.fechaPublicacion = fechaPub;
+                original.fechaLimite = fechaLim;
+                original.puntuacionMaxima = max;
+            }
+
+            exitoso = true;
+
+            JOptionPane.showMessageDialog(this, "La actividad se guardó correctamente en MongoDB.", "Actividad registrada", JOptionPane.INFORMATION_MESSAGE);
+
+            dispose();
+            return true;
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al guardar la actividad: " + e.getMessage(), "Error de persistencia", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        exitoso = true;
-        dispose();
     }
 
     private boolean validarFecha(String fecha) {
@@ -256,5 +289,30 @@ public class DialogActividad extends JDialog {
         }
     }
 
-    public boolean isExitoso() { return exitoso; }
+    public boolean isExitoso() { 
+        return exitoso; 
+    }
+    
+    private List<DatosSistema.Curso> cargarCursosProfesor() {
+        List<DatosSistema.Curso> resultado = new ArrayList<>();
+
+        if (DatosSistema.usuarioActual == null) {
+            return resultado;
+        }
+
+        try {
+            CursoDAO dao = new CursoDAO();
+
+            for (Curso cursoBD : dao.consultarPorProfesor(DatosSistema.usuarioActual.correo)) {
+                DatosSistema.Curso curso = new DatosSistema.Curso(cursoBD.getNombre(), cursoBD.getDescripcion(), cursoBD.getAreaAcademica(), cursoBD.getPeriodoEscolar(), cursoBD.getProfesorId());
+                curso.id = cursoBD.getId();
+                resultado.add(curso);
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible cargar los cursos: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+
+        return resultado;
+    }
 }

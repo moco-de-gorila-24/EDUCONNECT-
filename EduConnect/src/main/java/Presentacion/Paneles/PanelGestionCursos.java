@@ -4,6 +4,8 @@
  */
 package Presentacion.Paneles;
 
+import DAO.CursoDAO;
+import Entidades.Curso;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import Presentacion.Dialogos.DialogCurso;
@@ -11,6 +13,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -103,15 +106,33 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
     @Override
     public boolean refrescar() {
         modelo.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        lista = DatosSistema.cursosDelProfesor(correo);
-        for (DatosSistema.Curso c : lista) {
-            modelo.addRow(new Object[]{
-                    c.nombre, c.area, c.periodo,
-                    DatosSistema.contarInscritos(c.id)
-            });
+        lista = new ArrayList<>();
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
         }
-        return true;
+
+        try {
+            CursoDAO dao = new CursoDAO();
+            List<Curso> cursosBD = dao.consultarPorProfesor(DatosSistema.usuarioActual.correo);
+
+            for (Curso cursoBD : cursosBD) {
+                DatosSistema.Curso curso = new DatosSistema.Curso(cursoBD.getNombre(), cursoBD.getDescripcion(), cursoBD.getAreaAcademica(), cursoBD.getPeriodoEscolar(), cursoBD.getProfesorId());
+                curso.id = cursoBD.getId();
+                lista.add(curso);
+
+                modelo.addRow(new Object[]{
+                    curso.nombre,
+                    curso.area,
+                    curso.periodo,
+                    DatosSistema.contarInscritos(curso.id)
+                });
+            }
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible consultar los cursos: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
     private void abrirDialogo(DatosSistema.Curso curso) {
@@ -130,22 +151,34 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
         abrirDialogo(lista.get(fila));
     }
 
-    private void eliminar() {
+    private boolean eliminar() {
         int fila = tabla.getSelectedRow();
-        if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un curso.", "Sin selección",
-                    JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        DatosSistema.Curso curso = lista.get(fila);
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "¿Eliminar el curso \"" + curso.nombre + "\"?",
-                "Confirmar", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) return;
 
-        DatosSistema.actividades.removeIf(a -> a.idCurso.equals(curso.id));
-        DatosSistema.inscripciones.removeIf(s -> s.endsWith("|" + curso.id));
-        DatosSistema.cursos.remove(curso);
-        refrescar();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona un curso.", "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+            return false;
+        }
+
+        DatosSistema.Curso curso = lista.get(tabla.convertRowIndexToModel(fila));
+        int confirm = JOptionPane.showConfirmDialog(this, "¿Eliminar el curso \"" + curso.nombre + "\"?", "Confirmar", JOptionPane.YES_NO_OPTION);
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return false;
+        }
+
+        try {
+            CursoDAO dao = new CursoDAO();
+
+            if (!dao.eliminar(curso.id)) {
+                JOptionPane.showMessageDialog(this, "No se pudo eliminar el curso.");
+                return false;
+            }
+
+            refrescar();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al eliminar el curso: " + e.getMessage());
+            return false;
+        }
     }
 }
