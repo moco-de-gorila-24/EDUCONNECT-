@@ -20,14 +20,6 @@ import java.util.UUID;
  * @author Jorge
  */
 public class DatosSistema {
-
-    public static final List<Usuario> usuarios = new ArrayList<>();
-    public static final List<Curso> cursos = new ArrayList<>();
-    public static final List<Actividad> actividades = new ArrayList<>();
-    public static final List<Entrega> entregas = new ArrayList<>();
-    public static final List<Calificacion> calificaciones = new ArrayList<>();
-    public static final List<String> inscripciones = new ArrayList<>();
-
     public static Usuario usuarioActual;
 
     /** Usuario registrado en la plataforma. */
@@ -118,71 +110,6 @@ public class DatosSistema {
         } catch (NoSuchAlgorithmException e) {
             return texto;
         }
-    }
-
-    public static Usuario buscarUsuarioPorCorreo(String correo) {
-        for (Usuario u : usuarios) if (u.correo.equalsIgnoreCase(correo)) return u;
-        return null;
-    }
-
-    public static Curso buscarCursoPorId(String id) {
-        for (Curso c : cursos) if (c.id.equals(id)) return c;
-        return null;
-    }
-
-    public static Actividad buscarActividadPorId(String id) {
-        for (Actividad a : actividades) if (a.id.equals(id)) return a;
-        return null;
-    }
-
-    public static boolean estaInscrito(String correo, String idCurso) {
-        return inscripciones.contains(correo + "|" + idCurso);
-    }
-
-    public static int contarInscritos(String idCurso) {
-        int n = 0;
-        for (String s : inscripciones) if (s.endsWith("|" + idCurso)) n++;
-        return n;
-    }
-
-    public static List<Curso> cursosDelProfesor(String correo) {
-        List<Curso> r = new ArrayList<>();
-        for (Curso c : cursos) if (c.correoProfesor.equalsIgnoreCase(correo)) r.add(c);
-        return r;
-    }
-
-    public static List<Curso> cursosInscritos(String correo) {
-        List<Curso> r = new ArrayList<>();
-        for (String s : inscripciones) {
-            if (s.startsWith(correo + "|")) {
-                Curso c = buscarCursoPorId(s.substring(correo.length() + 1));
-                if (c != null) r.add(c);
-            }
-        }
-        return r;
-    }
-
-    public static List<Actividad> actividadesDelCurso(String idCurso) {
-        List<Actividad> r = new ArrayList<>();
-        for (Actividad a : actividades) if (a.idCurso.equals(idCurso)) r.add(a);
-        return r;
-    }
-
-    public static List<Entrega> entregasDeActividad(String idActividad) {
-        List<Entrega> r = new ArrayList<>();
-        for (Entrega e : entregas) if (e.idActividad.equals(idActividad)) r.add(e);
-        return r;
-    }
-
-    public static Entrega entregaDeEstudiante(String idActividad, String correo) {
-        for (Entrega e : entregas)
-            if (e.idActividad.equals(idActividad) && e.correoEstudiante.equalsIgnoreCase(correo)) return e;
-        return null;
-    }
-
-    public static Calificacion calificacionDeEntrega(String idEntrega) {
-        for (Calificacion c : calificaciones) if (c.idEntrega.equals(idEntrega)) return c;
-        return null;
     }
 
     public static String ahora() {
