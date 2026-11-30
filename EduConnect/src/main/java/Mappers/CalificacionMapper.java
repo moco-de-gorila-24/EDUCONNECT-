@@ -4,6 +4,7 @@
  */
 package Mappers;
 
+import DTO.CalificacionDTO;
 import Entidades.Calificacion;
 import org.bson.Document;
 
@@ -13,17 +14,32 @@ import org.bson.Document;
  */
 public class CalificacionMapper {
 
-    /**
-     * Convierte una calificación en un documento BSON.
-     */
+    public static CalificacionDTO toDTO(Calificacion calificacion) {
+        if (calificacion == null) return null;
+        return new CalificacionDTO(calificacion.getId(), calificacion.getEntregaId(), calificacion.getActividadId(), calificacion.getCorreoEstudiante(), calificacion.getCalificacion(), calificacion.getObservaciones(), calificacion.getFechaCalificacion(), calificacion.isActivo());
+    }
+
+    public static Calificacion toEntity(CalificacionDTO dto) {
+        if (dto == null) return null;
+        return new Calificacion(dto.getId(), dto.getEntregaId(), dto.getActividadId(), dto.getCorreoEstudiante(), dto.getCalificacion(), dto.getObservaciones(), dto.getFechaCalificacion(), dto.isActivo());
+    }
+
+    public static Document toDocument(CalificacionDTO dto) {
+        return new Document("_id", dto.getId()).append("entregaId", dto.getEntregaId()).append("actividadId", dto.getActividadId()).append("correoEstudiante", dto.getCorreoEstudiante()).append("calificacion", dto.getCalificacion()).append("observaciones", dto.getObservaciones()).append("fechaCalificacion", dto.getFechaCalificacion()).append("activo", dto.isActivo());
+    }
+
+    public static CalificacionDTO toDTO(Document documento) {
+        return new CalificacionDTO(documento.getString("_id"), documento.getString("entregaId"), documento.getString("actividadId"), documento.getString("correoEstudiante"), documento.getDouble("calificacion"), documento.getString("observaciones"), documento.getDate("fechaCalificacion"), documento.getBoolean("activo", true));
+    }
+
     public static Document toDocument(Calificacion calificacion) {
-        return new Document("_id", calificacion.getId()).append("entregaId", calificacion.getEntregaId()).append("actividadId", calificacion.getActividadId()).append("correoEstudiante", calificacion.getCorreoEstudiante()).append("calificacion", calificacion.getCalificacion()).append("observaciones", calificacion.getObservaciones()).append("fechaCalificacion", calificacion.getFechaCalificacion()).append("activo", calificacion.isActivo());
+        return toDocument(toDTO(calificacion));
     }
 
     /**
      * Convierte un documento BSON en una entidad Calificacion.
      */
     public static Calificacion toEntity(Document documento) {
-        return new Calificacion(documento.getString("_id"), documento.getString("entregaId"), documento.getString("actividadId"), documento.getString("correoEstudiante"), documento.getDouble("calificacion"), documento.getString("observaciones"), documento.getDate("fechaCalificacion"), documento.getBoolean("activo", true));
-    }  
+        return toEntity(toDTO(documento));
+    }
 }

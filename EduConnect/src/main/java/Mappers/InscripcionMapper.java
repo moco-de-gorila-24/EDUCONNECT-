@@ -4,6 +4,7 @@
  */
 package Mappers;
 
+import DTO.InscripcionDTO;
 import Entidades.Inscripcion;
 import org.bson.Document;
 
@@ -12,14 +13,27 @@ import org.bson.Document;
  * @author Jorge
  */
 public class InscripcionMapper {
-    /**
-     * Convierte una inscripción en un documento de MongoDB.
-     *
-     * @param inscripcion inscripción que se desea convertir.
-     * @return documento con los datos de la inscripción.
-     */
+
+    public static InscripcionDTO toDTO(Inscripcion inscripcion) {
+        if (inscripcion == null) return null;
+        return new InscripcionDTO(inscripcion.getId(), inscripcion.getEstudianteId(), inscripcion.getCursoId(), inscripcion.getFechaInscripcion(), inscripcion.isActivo());
+    }
+
+    public static Inscripcion toEntity(InscripcionDTO dto) {
+        if (dto == null) return null;
+        return new Inscripcion(dto.getId(), dto.getEstudianteId(), dto.getCursoId(), dto.getFechaInscripcion(), dto.isActivo());
+    }
+
+    public static Document toDocument(InscripcionDTO dto) {
+        return new Document("_id", dto.getId()).append("estudianteId", dto.getEstudianteId()).append("cursoId", dto.getCursoId()).append("fechaInscripcion", dto.getFechaInscripcion()).append("activo", dto.isActivo());
+    }
+
+    public static InscripcionDTO toDTO(Document documento) {
+        return new InscripcionDTO(documento.getString("_id"), documento.getString("estudianteId"), documento.getString("cursoId"), documento.getDate("fechaInscripcion"), documento.getBoolean("activo", true));
+    }
+
     public static Document toDocument(Inscripcion inscripcion) {
-        return new Document("_id", inscripcion.getId()).append("estudianteId", inscripcion.getEstudianteId()).append("cursoId", inscripcion.getCursoId()).append("fechaInscripcion", inscripcion.getFechaInscripcion()).append("activo", inscripcion.isActivo());
+        return toDocument(toDTO(inscripcion));
     }
 
     /**
@@ -29,7 +43,7 @@ public class InscripcionMapper {
      * @return inscripción con los datos del documento.
      */
     public static Inscripcion toEntity(Document documento) {
-        return new Inscripcion(documento.getString("_id"), documento.getString("estudianteId"), documento.getString("cursoId"), documento.getDate("fechaInscripcion"), documento.getBoolean("activo", true));
+        return toEntity(toDTO(documento));
     }
-
+    
 }

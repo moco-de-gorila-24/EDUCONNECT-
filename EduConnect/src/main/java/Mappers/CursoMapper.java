@@ -4,6 +4,7 @@
  */
 package Mappers;
 
+import DTO.CursoDTO;
 import Entidades.Curso;
 import org.bson.Document;
 
@@ -12,14 +13,27 @@ import org.bson.Document;
  * @author Jorge
  */
 public class CursoMapper {
-    /**
-     * Convierte un curso en un documento de MongoDB.
-     *
-     * @param curso curso que se desea convertir.
-     * @return documento con los datos del curso.
-     */
+
+    public static CursoDTO toDTO(Curso curso) {
+        if (curso == null) return null;
+        return new CursoDTO(curso.getId(), curso.getNombre(), curso.getDescripcion(), curso.getAreaAcademica(), curso.getPeriodoEscolar(), curso.getProfesorId(), curso.isActivo());
+    }
+
+    public static Curso toEntity(CursoDTO dto) {
+        if (dto == null) return null;
+        return new Curso(dto.getId(), dto.getNombre(), dto.getDescripcion(), dto.getAreaAcademica(), dto.getPeriodoEscolar(), dto.getProfesorId(), dto.isActivo());
+    }
+
+    public static Document toDocument(CursoDTO dto) {
+        return new Document("_id", dto.getId()).append("nombre", dto.getNombre()).append("descripcion", dto.getDescripcion()).append("areaAcademica", dto.getAreaAcademica()).append("periodoEscolar", dto.getPeriodoEscolar()).append("profesorId", dto.getProfesorId()).append("activo", dto.isActivo());
+    }
+
+    public static CursoDTO toDTO(Document documento) {
+        return new CursoDTO(documento.getString("_id"), documento.getString("nombre"), documento.getString("descripcion"), documento.getString("areaAcademica"), documento.getString("periodoEscolar"), documento.getString("profesorId"), documento.getBoolean("activo", true));
+    }
+
     public static Document toDocument(Curso curso) {
-        return new Document("_id", curso.getId()).append("nombre", curso.getNombre()).append("descripcion", curso.getDescripcion()).append("areaAcademica", curso.getAreaAcademica()).append("periodoEscolar", curso.getPeriodoEscolar()).append("profesorId", curso.getProfesorId()).append("activo", curso.isActivo());
+        return toDocument(toDTO(curso));
     }
 
     /**
@@ -29,6 +43,6 @@ public class CursoMapper {
      * @return curso con los datos del documento.
      */
     public static Curso toEntity(Document documento) {
-        return new Curso(documento.getString("_id"), documento.getString("nombre"), documento.getString("descripcion"), documento.getString("areaAcademica"), documento.getString("periodoEscolar"), documento.getString("profesorId"), documento.getBoolean("activo", true));
+        return toEntity(toDTO(documento));
     }
 }
