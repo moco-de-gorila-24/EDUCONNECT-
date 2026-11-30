@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import javax.swing.text.Document;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
@@ -129,19 +130,19 @@ public class CargaMasivaDAO {
     private int insertarActividades() {
         List<Document> documentos = new ArrayList<>();
 
-        documentos.add(crearActividad(1, 1, "Tarea de Java", "Ejercicios de programación"));
-        documentos.add(crearActividad(2, 1, "Proyecto Java", "Proyecto final del curso"));
-        documentos.add(crearActividad(3, 2, "Modelo de datos", "Diseño de una base de datos"));
-        documentos.add(crearActividad(4, 2, "Consultas MongoDB", "Ejercicios de consultas"));
-        documentos.add(crearActividad(5, 3, "Ejercicios numéricos", "Resolución de problemas"));
-        documentos.add(crearActividad(6, 3, "Proyecto matemático", "Aplicación de métodos numéricos"));
-        documentos.add(crearActividad(7, 4, "Diseño de aplicación", "Propuesta de diseño"));
-        documentos.add(crearActividad(8, 4, "Prototipo", "Prototipo funcional"));
+        documentos.add(crearActividad(1, "Tarea de Java", "Ejercicios de programación"));
+        documentos.add(crearActividad(1, "Proyecto Java", "Proyecto final del curso"));
+        documentos.add(crearActividad(2, "Modelo de datos", "Diseño de una base de datos"));
+        documentos.add(crearActividad(2, "Consultas MongoDB", "Ejercicios de consultas"));
+        documentos.add(crearActividad(3, "Ejercicios numéricos", "Resolución de problemas"));
+        documentos.add(crearActividad(3, "Proyecto matemático", "Aplicación de métodos numéricos"));
+        documentos.add(crearActividad(4, "Diseño de aplicación", "Propuesta de diseño"));
+        documentos.add(crearActividad(4, "Prototipo", "Prototipo funcional"));
 
         return insertarNuevos(actividades, documentos, "cursoId", "titulo");
     }
 
-    private Document crearActividad(int numeroActividad, int numeroCurso, String titulo, String descripcion) {
+    private Document crearActividad(int numeroCurso, String titulo, String descripcion) {
         String cursoId = idCurso(numeroCurso);
 
         return new Document("_id", idDemo("actividad:" + cursoId + ":" + titulo))
