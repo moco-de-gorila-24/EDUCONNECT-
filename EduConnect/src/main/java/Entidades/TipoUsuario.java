@@ -9,6 +9,13 @@ package Entidades;
  * @author Jorge
  */
 public enum TipoUsuario {
+    /**
+     * Usuario que se inscribe en cursos y realiza entregas de actividades.
+     */
     ESTUDIANTE,
+
+    /**
+     * Usuario que imparte cursos, publica actividades y califica entregas.
+     */
     PROFESOR
 }

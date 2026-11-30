@@ -25,11 +25,27 @@ import org.bson.Document;
  */
 public class InscripcionDAO implements IInscripcionDAO {
     private final MongoCollection<Document> coleccion;
-   
+
+    /**
+     * Constructor que obtiene la colección "inscripciones" de la base de datos
+     * MongoDB a través de la conexión configurada.
+     */
     public InscripcionDAO() {
         coleccion = MongoDBConexion.obtenerBaseDatos().getCollection("inscripciones");
     }
 
+    /**
+     * Inscribe a un estudiante en un curso, generando un identificador único y
+     * la fecha de inscripción actual. No se inscribe si el estudiante ya está
+     * inscrito o si ocurre una clave duplicada (código 11000).
+     *
+     * @param estudianteId identificador del estudiante.
+     * @param cursoId identificador del curso.
+     * @return true si la inscripción fue creada, false si el
+     * estudiante ya estaba inscrito en el curso.
+     * @throws MongoWriteException si ocurre un error de escritura distinto al
+     * de clave duplicada.
+     */
     @Override
     public boolean inscribir(String estudianteId, String cursoId) {
         if (estaInscrito(estudianteId, cursoId)) {
@@ -53,12 +69,27 @@ public class InscripcionDAO implements IInscripcionDAO {
         }
     }
 
+    /**
+     * Verifica si un estudiante tiene una inscripción activa en un curso.
+     *
+     * @param estudianteId identificador del estudiante.
+     * @param cursoId identificador del curso.
+     * @return true si existe una inscripción activa, false en
+     * caso contrario.
+     */
     @Override
     public boolean estaInscrito(String estudianteId, String cursoId) {
         Document documento = coleccion.find(Filters.and(Filters.eq("estudianteId", estudianteId), Filters.eq("cursoId", cursoId), Filters.eq("activo", true))).first();
         return documento != null;
     }
 
+    /**
+     * Consulta todas las inscripciones activas de un estudiante.
+     *
+     * @param estudianteId identificador del estudiante.
+     * @return lista de inscripciones activas del estudiante; vacía si no hay
+     * ninguna.
+     */
     @Override
     public List<Inscripcion> consultarPorEstudiante(String estudianteId) {
         List<Inscripcion> inscripciones = new ArrayList<>();
@@ -71,6 +102,13 @@ public class InscripcionDAO implements IInscripcionDAO {
         return inscripciones;
     }
 
+    /**
+     * Consulta todas las inscripciones activas de un curso.
+     *
+     * @param cursoId identificador del curso.
+     * @return lista de inscripciones activas del curso; vacía si no hay
+     * ninguna.
+     */
     @Override
     public List<Inscripcion> consultarPorCurso(String cursoId) {
         List<Inscripcion> inscripciones = new ArrayList<>();
@@ -83,6 +121,13 @@ public class InscripcionDAO implements IInscripcionDAO {
         return inscripciones;
     }
 
+    /**
+     * Busca una inscripción activa por su identificador.
+     *
+     * @param id identificador de la inscripción.
+     * @return un {@link Optional} con la inscripción si existe y está activa;
+     * vacío en caso contrario.
+     */
     @Override
     public Optional<Inscripcion> buscarPorId(String id) {
         Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.eq("activo", true))).first();
@@ -94,6 +139,15 @@ public class InscripcionDAO implements IInscripcionDAO {
         return Optional.of(InscripcionMapper.toEntity(documento));
     }
 
+    /**
+     * Cancela lógicamente la inscripción activa de un estudiante en un curso
+     * marcándola como inactiva
+     *
+     * @param estudianteId identificador del estudiante.
+     * @param cursoId identificador del curso.
+     * @return true si se encontró la inscripción actival, false
+     * si no existe.
+     */
     @Override
     public boolean cancelarInscripcion(String estudianteId, String cursoId) {
         return coleccion.updateOne(Filters.and(Filters.eq("estudianteId", estudianteId), Filters.eq("cursoId", cursoId), Filters.eq("activo", true)), Updates.set("activo", false)).getMatchedCount() > 0;

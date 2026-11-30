@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
-import javax.swing.text.Document;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
@@ -28,6 +27,11 @@ public class CargaMasivaDAO {
     private final MongoCollection<Document> entregas;
     private final MongoCollection<Document> calificaciones;
 
+    /**
+     * Constructor que obtiene de la base de datos MongoDB las colecciones
+     * utilizadas en la carga de datos de demostración: usuarios, cursos,
+     * actividades, inscripciones, entregas y calificaciones.
+     */
     public CargaMasivaDAO() {
         var bd = MongoDBConexion.obtenerBaseDatos();
         usuarios = bd.getCollection("usuarios");
@@ -61,6 +65,13 @@ public class CargaMasivaDAO {
         return insertados;
     }
 
+    /**
+     * Inserta los usuarios de demostración (dos profesores y cuatro
+     * estudiantes) con la misma contraseña, almacenada como hash. Se omiten
+     * los usuarios cuyo correo ya existe.
+     *
+     * @return cantidad de usuarios nuevos insertados.
+     */
     private int insertarUsuarios() {
         List<Document> documentos = new ArrayList<>();
         String hash = PasswordUtil.hash("contrasenia");
@@ -75,6 +86,18 @@ public class CargaMasivaDAO {
         return insertarNuevos(usuarios, documentos, "correo");
     }
 
+    /**
+     * Construye el documento de un usuario con un identificador determinista
+     * basado en su correo, estado activo y fecha de registro actual.
+     *
+     * @param correo correo electrónico del usuario.
+     * @param nombre nombre completo del usuario.
+     * @param telefono teléfono del usuario.
+     * @param hash hash de la contraseña del usuario.
+     * @param nacimiento fecha de nacimiento en formato ISO (yyyy-MM-dd).
+     * @param tipo tipo de usuario (por ejemplo, "PROFESOR" o "ESTUDIANTE").
+     * @return documento del usuario listo para insertarse.
+     */
     private Document crearUsuario(
             String correo,
             String nombre,
@@ -99,6 +122,13 @@ public class CargaMasivaDAO {
                 .append("fechaRegistro", new Date());
     }
 
+    /**
+     * Inserta los cursos de demostración (dos por cada profesor). Se omiten
+     * los cursos que ya existen con el mismo nombre, profesor y periodo
+     * escolar.
+     *
+     * @return cantidad de cursos nuevos insertados.
+     */
     private int insertarCursos() {
         List<Document> documentos = new ArrayList<>();
 
@@ -110,6 +140,18 @@ public class CargaMasivaDAO {
         return insertarNuevos(cursos, documentos, "nombre", "profesorId", "periodoEscolar");
     }
 
+    /**
+     * Construye el documento de un curso con un identificador determinista
+     * basado en su nombre, profesor y periodo, estado activo y fecha de
+     * creación actual.
+     *
+     * @param nombre nombre del curso.
+     * @param descripcion descripción del curso.
+     * @param area área académica a la que pertenece.
+     * @param periodo periodo escolar del curso.
+     * @param profesorCorreo correo del profesor que imparte el curso.
+     * @return documento del curso listo para insertarse.
+     */
     private Document crearCurso(
             String nombre,
             String descripcion,
@@ -127,6 +169,13 @@ public class CargaMasivaDAO {
                 .append("fechaCreacion", new Date());
     }
 
+    /**
+     * Inserta las actividades de demostración (dos por cada uno de los cuatro
+     * cursos). Se omiten las actividades que ya existen con el mismo curso y
+     * título.
+     *
+     * @return cantidad de actividades nuevas insertadas.
+     */
     private int insertarActividades() {
         List<Document> documentos = new ArrayList<>();
 
@@ -142,6 +191,16 @@ public class CargaMasivaDAO {
         return insertarNuevos(actividades, documentos, "cursoId", "titulo");
     }
 
+    /**
+     * Construye el documento de una actividad asociada a un curso de
+     * demostración. La fecha de publicación es la actual, la fecha límite es
+     * 14 días después y la puntuación máxima es 100.
+     *
+     * @param numeroCurso número del curso de demostración (1 a 4).
+     * @param titulo título de la actividad.
+     * @param descripcion descripción de la actividad.
+     * @return documento de la actividad listo para insertarse.
+     */
     private Document crearActividad(int numeroCurso, String titulo, String descripcion) {
         String cursoId = idCurso(numeroCurso);
 
@@ -155,6 +214,13 @@ public class CargaMasivaDAO {
                 .append("activo", true);
     }
 
+    /**
+     * Inscribe a los cuatro estudiantes de demostración en los cuatro cursos.
+     * Se omiten las inscripciones que ya existen para el mismo estudiante y
+     * curso.
+     *
+     * @return cantidad de inscripciones nuevas insertadas.
+     */
     private int insertarInscripciones() {
         List<Document> documentos = new ArrayList<>();
         String[] alumnos = {
@@ -180,6 +246,13 @@ public class CargaMasivaDAO {
         return insertarNuevos(inscripciones, documentos, "estudianteId", "cursoId");
     }
 
+    /**
+     * Crea una entrega de tipo URL por cada estudiante de demostración en cada
+     * una de las ocho actividades. Se omiten las entregas que ya existen para
+     * la misma actividad y estudiante.
+     *
+     * @return cantidad de entregas nuevas insertadas.
+     */
     private int insertarEntregas() {
         List<Document> documentos = new ArrayList<>();
         String[] alumnos = {
@@ -207,6 +280,13 @@ public class CargaMasivaDAO {
         return insertarNuevos(entregas, documentos, "actividadId", "correoEstudiante");
     }
 
+    /**
+     * Crea una calificación de 85 con la observación "Buen trabajo." para cada
+     * entrega de demostración. Se omiten las calificaciones de entregas que ya
+     * tienen una.
+     *
+     * @return cantidad de calificaciones nuevas insertadas.
+     */
     private int insertarCalificaciones() {
         List<Document> documentos = new ArrayList<>();
         String[] alumnos = {
@@ -238,7 +318,14 @@ public class CargaMasivaDAO {
     }
 
     /**
-     * Omite los documentos cuya clave natural ya existe en la colección.
+     * Omite los documentos cuya clave natural ya existe en la colección e
+     * inserta únicamente los nuevos
+     *
+     * @param coleccion colección en la que se insertarán los documentos.
+     * @param documentos documentos candidatos a insertar.
+     * @param camposClave campos que forman la clave natural para detectar
+     * duplicados
+     * @return cantidad de documentos nuevos insertados.
      */
     private int insertarNuevos(
             MongoCollection<Document> coleccion,
@@ -266,6 +353,15 @@ public class CargaMasivaDAO {
         return nuevos.size();
     }
 
+    /**
+     * Verifica que un usuario exista y tenga el rol esperado.
+     *
+     * @param correo correo del usuario a validar.
+     * @param rolEsperado rol que debe tener el usuario (por ejemplo,
+     * "PROFESOR" o "ESTUDIANTE").
+     * @throws IllegalStateException si el usuario no existe o su rol no
+     * coincide con el esperado.
+     */
     private void validarRol(String correo, String rolEsperado) {
         Document usuario = usuarios.find(Filters.eq("correo", correo)).first();
 
@@ -275,6 +371,13 @@ public class CargaMasivaDAO {
         }
     }
 
+    /**
+     * Obtiene el identificador determinista de uno de los cursos de
+     * demostración a partir de su número.
+     *
+     * @param numero número del curso (1 a 4).
+     * @return identificador del curso, calculado igual que al insertarlo.
+     */
     private String idCurso(int numero) {
         String[] cursosDemo = {
             "Programación Java:marting@gmail.com:Verano 2026",
@@ -286,6 +389,15 @@ public class CargaMasivaDAO {
         return idDemo("curso:" + cursosDemo[numero - 1]);
     }
 
+    /**
+     * Obtiene el identificador determinista de una de las actividades de
+     * demostración a partir de su número. Cada curso tiene dos actividades,
+     * por lo que el curso se deduce del número de la actividad.
+     *
+     * @param numero número de la actividad (1 a 8).
+     * @return identificador de la actividad, calculado igual que al
+     * insertarla.
+     */
     private String idActividad(int numero) {
         String[] titulos = {
             "Tarea de Java",
@@ -303,6 +415,14 @@ public class CargaMasivaDAO {
         return idDemo("actividad:" + cursoId + ":" + titulos[numero - 1]);
     }
 
+    /**
+     * Genera un identificador UUID determinista (versión 3) a partir de una
+     * clave, de modo que la misma clave siempre produzca el mismo
+     * identificador y la carga pueda repetirse sin duplicar documentos.
+     *
+     * @param clave texto que identifica de forma única al documento.
+     * @return identificador UUID en formato de cadena.
+     */
     private String idDemo(String clave) {
         return UUID.nameUUIDFromBytes(
                 ("educonnect-demo:" + clave).getBytes(StandardCharsets.UTF_8)

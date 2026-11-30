@@ -20,6 +20,18 @@ public class Entrega {
     private final Date fechaHoraEntrega;
     private final boolean activo;
 
+    /**
+     * Crea una entrega con todos sus datos. La clase es inmutable: una vez
+     * creada, sus valores no se pueden modificar.
+     *
+     * @param id identificador único de la entrega.
+     * @param actividadId identificador de la actividad a la que corresponde.
+     * @param correoEstudiante correo del estudiante que realizó la entrega.
+     * @param tipo tipo de entrega (por ejemplo, "URL").
+     * @param contenido contenido de la entrega (por ejemplo, un enlace).
+     * @param fechaHoraEntrega fecha y hora en que se realizó la entrega.
+     * @param activo indica si la entrega está activa.
+     */
     public Entrega(String id, String actividadId, String correoEstudiante, String tipo, String contenido, Date fechaHoraEntrega, boolean activo) {
         this.id = id;
         this.actividadId = actividadId;
@@ -30,30 +42,67 @@ public class Entrega {
         this.activo = activo;
     }
 
+    /**
+     * Obtiene el identificador de la entrega.
+     *
+     * @return identificador único de la entrega.
+     */
     public String getId() {
         return id;
     }
 
+    /**
+     * Obtiene el identificador de la actividad a la que corresponde la
+     * entrega.
+     *
+     * @return identificador de la actividad.
+     */
     public String getActividadId() {
         return actividadId;
     }
 
+    /**
+     * Obtiene el correo del estudiante que realizó la entrega.
+     *
+     * @return correo del estudiante.
+     */
     public String getCorreoEstudiante() {
         return correoEstudiante;
     }
 
+    /**
+     * Obtiene el tipo de la entrega.
+     *
+     * @return tipo de entrega.
+     */
     public String getTipo() {
         return tipo;
     }
 
+    /**
+     * Obtiene el contenido de la entrega.
+     *
+     * @return contenido de la entrega.
+     */
     public String getContenido() {
         return contenido;
     }
 
+    /**
+     * Obtiene la fecha y hora en que se realizó la entrega.
+     *
+     * @return fecha y hora de entrega.
+     */
     public Date getFechaHoraEntrega() {
         return fechaHoraEntrega;
     }
 
+    /**
+     * Indica si la entrega está activa.
+     *
+     * @return {@code true} si la entrega está activa; {@code false} en caso
+     * contrario.
+     */
     public boolean isActivo() {
         return activo;
     }

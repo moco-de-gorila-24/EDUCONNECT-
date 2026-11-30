@@ -25,10 +25,25 @@ import org.bson.Document;
 public class UsuarioDAO implements IUsuarioDAO {
     private final MongoCollection<Document> coleccion;
 
+    /**
+     * Constructor que obtiene la colección "usuarios" de la base de datos
+     * MongoDB a través de la conexión configurada.
+     */
     public UsuarioDAO() {
         coleccion = MongoDBConexion.obtenerBaseDatos().getCollection("usuarios");
     }
 
+    /**
+     * Registra un nuevo usuario en la base de datos, agregando la fecha de
+     * registro actual.
+     *
+     * @param usuario usuario que se desea registrar.
+     * @return  una vez que el usuario fue insertado.
+     * @throws DatosDuplicadosException si ya existe un usuario con el mismo
+     * correo (clave duplicada, código 11000).
+     * @throws MongoWriteException si ocurre un error de escritura distinto al
+     * de clave duplicada.
+     */
     @Override
     public boolean registrar(Usuario usuario) throws DatosDuplicadosException {
         Document documento = UsuarioMapper.toDocument(usuario);
@@ -46,6 +61,13 @@ public class UsuarioDAO implements IUsuarioDAO {
         }
     }
 
+    /**
+     * Busca un usuario activo por su identificador.
+     *
+     * @param id identificador del usuario.
+     * @return un {@link Optional} con el usuario si existe y está activo;
+     * vacío en caso contrario.
+     */
     @Override
     public Optional<Usuario> buscarPorId(String id) {
         Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.eq("activo", true))).first();
@@ -58,6 +80,15 @@ public class UsuarioDAO implements IUsuarioDAO {
         );
     }
 
+    /**
+     * Busca un usuario activo por su correo electrónico. El correo se
+     * normaliza (se eliminan espacios y se convierte a minúsculas) antes de
+     * realizar la búsqueda.
+     *
+     * @param correo correo electrónico del usuario.
+     * @return un Optional con el usuario si existe y está activo,
+     * vacío en caso contrario.
+     */
     @Override
     public Optional<Usuario> buscarPorCorreo(String correo) {
         String correoNormalizado = correo.trim().toLowerCase();
@@ -70,6 +101,11 @@ public class UsuarioDAO implements IUsuarioDAO {
         return Optional.of(UsuarioMapper.toEntity(documento));
     }
 
+    /**
+     * Consulta todos los usuarios activos registrados.
+     *
+     * @return lista de todos los usuarios activos; vacía si no hay ninguno.
+     */
     @Override
     public List<Usuario> consultarTodos() {
         List<Usuario> usuarios = new ArrayList<>();
@@ -82,6 +118,20 @@ public class UsuarioDAO implements IUsuarioDAO {
         return usuarios;
     }
 
+    /**
+     * Actualiza los datos de un usuario existente (nombre, correo, teléfono,
+     * hash de contraseña, fecha de nacimiento, tipo de usuario y estado
+     * activo).
+     *
+     * @param usuario usuario con los datos actualizados; su id identifica el
+     * documento a modificar.
+     * @return true si se encontró el usuario, false si no
+     * existe.
+     * @throws DatosDuplicadosException si el correo ya pertenece a otro
+     * usuario.
+     * @throws MongoWriteException si ocurre un error de escritura distinto al
+     * de clave duplicada.
+     */
     @Override
     public boolean actualizar(Usuario usuario) throws DatosDuplicadosException {
         Document documento = UsuarioMapper.toDocument(usuario);
@@ -98,6 +148,14 @@ public class UsuarioDAO implements IUsuarioDAO {
         }
     }
 
+    /**
+     * Elimina lógicamente un usuario marcándolo como inactivo
+     * activo = false el documento no se borra de la base de datos.
+     *
+     * @param id identificador del usuario a eliminar.
+     * @return true si se encontró el usuario, false si no
+     * existe.
+     */
     @Override
     public boolean eliminar(String id) {
         return coleccion.updateOne(Filters.eq("_id", id), Updates.set("activo", false)).getMatchedCount() > 0;

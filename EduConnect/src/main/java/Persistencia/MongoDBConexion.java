@@ -18,6 +18,12 @@ public class MongoDBConexion {
     private static final String NOMBRE_BD = "educonnect";
     private static MongoClient cliente;
 
+    /**
+     * Obtiene el cliente de MongoDB. Si aún no existe, lo crea usando la URI
+     * configurada; en las siguientes llamadas reutiliza el mismo cliente.
+     *
+     * @return cliente de MongoDB compartido.
+     */
     public static MongoClient obtenerCliente() {
         if (cliente == null) {
             cliente = MongoClients.create(URI);
@@ -25,10 +31,22 @@ public class MongoDBConexion {
         return cliente;
     }
 
+    /**
+     * Obtiene la base de datos "educonnect" a partir del cliente compartido.
+     *
+     * @return base de datos de la aplicación.
+     */
     public static MongoDatabase obtenerBaseDatos() {
         return obtenerCliente().getDatabase(NOMBRE_BD);
     }
 
+    /**
+     * Prueba la conexión enviando un comando {@code ping} a la base de datos.
+     * Si ocurre un error, lo muestra en la salida de errores.
+     *
+     * @return {@code true} si el servidor respondió correctamente; {@code false}
+     * si no fue posible conectarse.
+     */
     public static boolean probarConexion() {
         try {
             Document respuesta = obtenerBaseDatos().runCommand(new Document("ping", 1));
@@ -39,6 +57,13 @@ public class MongoDBConexion {
         }
     }
 
+    /**
+     * Cierra el cliente de MongoDB y libera el recurso, de modo que la
+     * siguiente llamada a {@link #obtenerCliente()} cree uno nuevo.
+     *
+     * @return {@code true} si había una conexión abierta y se cerró;
+     * {@code false} si no había ninguna.
+     */
     public static boolean cerrarConexion() {
         if (cliente != null) {
             cliente.close();
