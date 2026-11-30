@@ -9,6 +9,7 @@ import DAO.InscripcionDAO;
 import Entidades.Curso;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
+import Presentacion.Dialogos.DialogBajaAlumno;
 import Presentacion.Dialogos.DialogCurso;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -83,14 +84,17 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
         JButton btnNuevo = crearBoton("Nuevo curso", AZUL);
         JButton btnEditar = crearBoton("Editar", AZUL);
         JButton btnEliminar = crearBoton("Eliminar", ROJO);
-
+        JButton btnDarBaja = crearBoton("Dar de baja alumno", ROJO);
+        
         btnNuevo.addActionListener(e -> abrirDialogo(null));
         btnEditar.addActionListener(e -> editar());
         btnEliminar.addActionListener(e -> eliminar());
+        btnDarBaja.addActionListener(e -> darDeBajaAlumno());
 
         p.add(btnNuevo);
         p.add(btnEditar);
         p.add(btnEliminar);
+        p.add(btnDarBaja);
         return p;
     }
 
@@ -181,6 +185,62 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error al eliminar el curso: " + e.getMessage());
             return false;
+        }
+    }
+    private void darDeBajaAlumno() {
+        int fila = tabla.getSelectedRow();
+
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Selecciona primero el curso del que darás de baja al alumno.",
+                    "Sin curso seleccionado",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        if (DatosSistema.usuarioActual == null) {
+            JOptionPane.showMessageDialog(this, "No hay un profesor con sesión iniciada.");
+            return;
+        }
+
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        DatosSistema.Curso cursoSeleccionado = lista.get(filaModelo);
+
+        try {
+            Curso curso = new CursoDAO()
+                    .buscarPorId(cursoSeleccionado.id)
+                    .orElse(null);
+
+            if (curso == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No se encontró el curso seleccionado.",
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            DialogBajaAlumno dialogo = new DialogBajaAlumno(
+                    SwingUtilities.getWindowAncestor(this),
+                    curso,
+                    DatosSistema.usuarioActual.correo
+            );
+
+            dialogo.setVisible(true);
+
+            if (dialogo.isCambioRealizado()) {
+                refrescar();
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No fue posible consultar el curso: " + e.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 }

@@ -266,7 +266,7 @@ public class DialogEntrega extends JDialog {
                 return false;
             }
 
-            JOptionPane.showMessageDialog(this, "La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "La entrega se guardó correctamente!!", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
             
             exitoso = true;
             dispose();

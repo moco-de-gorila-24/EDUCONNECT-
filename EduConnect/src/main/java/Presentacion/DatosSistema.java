@@ -15,7 +15,6 @@ import java.util.UUID;
 
 /**
  * Repositorio en memoria para la capa de presentación.
- * Se sustituirá por los DAO cuando se integre MongoDB.
  *
  * @author Jorge
  */

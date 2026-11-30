@@ -224,7 +224,7 @@ public class DialogCalificacion extends JDialog {
                 return false;
             }
 
-            JOptionPane.showMessageDialog(this, "La calificación se guardó correctamente en MongoDB.", "Calificación registrada", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "La calificación se guardó correctamente!!", "Calificación registrada", JOptionPane.INFORMATION_MESSAGE);
 
             exitoso = true;
             dispose();

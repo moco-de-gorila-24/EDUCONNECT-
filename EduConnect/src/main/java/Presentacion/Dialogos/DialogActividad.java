@@ -267,7 +267,7 @@ public class DialogActividad extends JDialog {
 
             exitoso = true;
 
-            JOptionPane.showMessageDialog(this, "La actividad se guardó correctamente en MongoDB.", "Actividad registrada", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "La actividad se guardó correctamente!!", "Actividad registrada", JOptionPane.INFORMATION_MESSAGE);
 
             dispose();
             return true;

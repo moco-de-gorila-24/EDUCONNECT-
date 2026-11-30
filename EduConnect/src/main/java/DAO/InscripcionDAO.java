@@ -5,6 +5,7 @@
 package DAO;
 
 import Entidades.Inscripcion;
+import Entidades.TipoUsuario;
 import Interfaces.IInscripcionDAO;
 import Mappers.InscripcionMapper;
 import Persistencia.MongoDBConexion;
@@ -67,6 +68,36 @@ public class InscripcionDAO implements IInscripcionDAO {
 
             throw e;
         }
+    }
+    
+    @Override
+    public boolean darDeBajaAlumno(
+            String estudianteCorreo,
+            String cursoId,
+            String profesorCorreo) {
+
+        if (estudianteCorreo == null || cursoId == null || profesorCorreo == null) {
+            return false;
+        }
+
+        var profesor = new UsuarioDAO().buscarPorCorreo(profesorCorreo);
+        if (profesor.isEmpty()
+                || profesor.get().getTipoUsuario() != TipoUsuario.PROFESOR) {
+            return false;
+        }
+
+        var curso = new CursoDAO().buscarPorId(cursoId);
+        if (curso.isEmpty()
+                || !profesorCorreo.equalsIgnoreCase(curso.get().getProfesorId())) {
+            return false;
+        }
+
+        var estudiante = new UsuarioDAO().buscarPorCorreo(estudianteCorreo);
+        if (estudiante.isEmpty()
+                || estudiante.get().getTipoUsuario() != TipoUsuario.ESTUDIANTE) {
+            return false;
+        }
+        return cancelarInscripcion(estudianteCorreo, cursoId);
     }
 
     /**

@@ -257,7 +257,7 @@ public class PanelCursos extends JPanel implements IRefrescable {
                 return false;
             }
 
-            JOptionPane.showMessageDialog(this, "Tu inscripción se guardó correctamente en MongoDB.", "Inscripción realizada", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Tu inscripción se guardó correctamte!!", "Inscripción realizada", JOptionPane.INFORMATION_MESSAGE);
 
             refrescar();
             return true;

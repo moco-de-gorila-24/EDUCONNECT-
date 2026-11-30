@@ -41,6 +41,17 @@ public interface IInscripcionDAO {
      * @return lista de inscripciones activas del estudiante; vacía si no hay
      * ninguna.
      */
+    
+    /**
+    * Da de baja a un estudiante del curso si el curso pertenece al profesor indicado.
+    *
+    * @param estudianteCorreo correo del estudiante inscrito.
+    * @param cursoId identificador del curso.
+    * @param profesorCorreo correo del profesor que solicita la baja.
+    * @return true si se canceló la inscripción; false si no procede o no existe.
+    */
+   boolean darDeBajaAlumno(String estudianteCorreo, String cursoId, String profesorCorreo);
+    
     List<Inscripcion> consultarPorEstudiante(String estudianteId);
 
     /**

@@ -202,7 +202,7 @@ public class DialogCurso extends JDialog {
             }
 
             exitoso = true;
-            JOptionPane.showMessageDialog(this, "El curso se guardó correctamente en MongoDB.", "Curso registrado", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "El curso se guardó correctamente!", "Curso registrado", JOptionPane.INFORMATION_MESSAGE);
             dispose();
             return true;
         } catch (Exception e) {
