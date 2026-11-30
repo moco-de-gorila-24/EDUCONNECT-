@@ -29,6 +29,7 @@ import javax.swing.border.EmptyBorder;
 import Presentacion.DatosSistema;
 import java.awt.Window;
 import java.io.File;
+import java.nio.file.Files;
 import java.util.Date;
 import java.util.UUID;
 
@@ -188,7 +189,7 @@ public class DialogEntrega extends JDialog {
             }
 
             archivoSeleccionado = archivo;
-            txtContenido.setText(archivo.getAbsolutePath());
+            txtContenido.setText(archivo.getName());
             rbArchivo.setSelected(true);
             cambiarModoEntrega();
             return true;
@@ -204,7 +205,9 @@ public class DialogEntrega extends JDialog {
         }
 
         String tipo;
-        String contenido;
+        String contenido = null;
+        String nombreArchivo = null;
+        byte[] archivoBytes = null;
 
         if (rbArchivo.isSelected()) {
             tipo = "Archivo";
@@ -214,8 +217,21 @@ public class DialogEntrega extends JDialog {
                 return false;
             }
 
-            contenido = archivoSeleccionado.getAbsolutePath();
+            // Archivo limitado a 15 MB
+            long limiteBytes = 15L * 1024 * 1024;
 
+            if (archivoSeleccionado.length() > limiteBytes) {
+                JOptionPane.showMessageDialog(this, "El archivo supera el límite permitido de 15 MB.", "Archivo demasiado grande", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            try {
+                archivoBytes = Files.readAllBytes(archivoSeleccionado.toPath());
+                nombreArchivo = archivoSeleccionado.getName();
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "No fue posible leer el archivo: " + e.getMessage(), "Error al leer archivo", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
         } else {
             tipo = "URL";
             contenido = txtContenido.getText().trim();
@@ -240,7 +256,7 @@ public class DialogEntrega extends JDialog {
         }
 
         String correo = DatosSistema.usuarioActual.correo;
-        Entrega entrega = new Entrega(UUID.randomUUID().toString(), actividad.getId(), correo, tipo, contenido, new Date(), true);
+        Entrega entrega = new Entrega(UUID.randomUUID().toString(), actividad.getId(), correo, tipo, contenido, nombreArchivo, archivoBytes, new Date(), true);
 
         try {
             EntregaDAO dao = new EntregaDAO();
@@ -250,8 +266,8 @@ public class DialogEntrega extends JDialog {
                 return false;
             }
 
-            JOptionPane.showMessageDialog(this,"La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
-
+            JOptionPane.showMessageDialog(this, "La entrega se guardó correctamente en MongoDB.", "Entrega registrada", JOptionPane.INFORMATION_MESSAGE);
+            
             exitoso = true;
             dispose();
             return true;

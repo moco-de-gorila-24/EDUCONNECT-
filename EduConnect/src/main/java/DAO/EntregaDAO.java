@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.bson.Document;
+import org.bson.types.Binary;
 
 /**
  *
@@ -45,7 +46,20 @@ public class EntregaDAO implements IEntregaDAO {
      */
     @Override
     public boolean registrar(Entrega entrega) {
-        if (entrega == null || entrega.getId() == null || entrega.getActividadId() == null || entrega.getCorreoEstudiante() == null || entrega.getContenido() == null) {
+        
+        if (entrega == null || entrega.getId() == null || entrega.getActividadId() == null || entrega.getCorreoEstudiante() == null || entrega.getTipo() == null) {
+            return false;
+        }
+
+        if ("Archivo".equalsIgnoreCase(entrega.getTipo())) {
+            if (entrega.getArchivo() == null || entrega.getArchivo().length == 0 || entrega.getNombreArchivo() == null || entrega.getNombreArchivo().isBlank()) {
+                return false;
+            }
+        } else if ("URL".equalsIgnoreCase(entrega.getTipo())) {
+            if (entrega.getContenido() == null || entrega.getContenido().isBlank()) {
+                return false;
+            }
+        } else {
             return false;
         }
 
@@ -171,7 +185,9 @@ public class EntregaDAO implements IEntregaDAO {
             return false;
         }
 
-        return coleccion.updateOne(Filters.and(Filters.eq("_id", entrega.getId()), Filters.eq("activo", true)), Updates.combine(Updates.set("actividadId", entrega.getActividadId()), Updates.set("correoEstudiante", entrega.getCorreoEstudiante()), Updates.set("tipo", entrega.getTipo()), Updates.set("contenido", entrega.getContenido()), Updates.set("fechaHoraEntrega", entrega.getFechaHoraEntrega()))).getMatchedCount() > 0;
+        byte[] datosArchivo = entrega.getArchivo();
+        Binary binario = datosArchivo != null ? new Binary(datosArchivo) : null;
+        return coleccion.updateOne(Filters.and(Filters.eq("_id", entrega.getId()), Filters.eq("activo", true)), Updates.combine(Updates.set("actividadId", entrega.getActividadId()), Updates.set("correoEstudiante", entrega.getCorreoEstudiante()), Updates.set("tipo", entrega.getTipo()), Updates.set("contenido", entrega.getContenido()), Updates.set("nombreArchivo", entrega.getNombreArchivo()), Updates.set("archivo", binario), Updates.set("fechaHoraEntrega", entrega.getFechaHoraEntrega()))).getMatchedCount() > 0;
     }
 
     /**

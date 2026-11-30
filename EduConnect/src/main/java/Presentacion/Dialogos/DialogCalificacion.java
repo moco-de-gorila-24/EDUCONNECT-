@@ -16,6 +16,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Window;
+import java.nio.file.Files;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -71,7 +73,21 @@ public class DialogCalificacion extends JDialog {
         panel.add(info("Actividad", actividad.getTitulo()));
         panel.add(info("Estudiante", nombreEstudiante()));
         panel.add(info("Tipo de entrega", entrega.getTipo()));
-        panel.add(info("Contenido", entrega.getContenido()));
+        String contenidoEntrega;
+
+        if ("Archivo".equalsIgnoreCase(entrega.getTipo())) {
+            contenidoEntrega = entrega.getNombreArchivo();
+        } else {
+            contenidoEntrega = entrega.getContenido();
+        }
+        
+        if ("Archivo".equalsIgnoreCase(entrega.getTipo())) {
+            JButton btnDescargar = new JButton("Descargar archivo");
+            btnDescargar.addActionListener(e -> descargarArchivo());
+            panel.add(btnDescargar);
+        }
+
+        panel.add(info("Contenido", contenidoEntrega));
         panel.add(info("Fecha y hora de entrega",
         String.valueOf(entrega.getFechaHoraEntrega())));
         panel.add(info("Puntaje máximo", String.valueOf(actividad.getPuntuacionMaxima())));
@@ -220,5 +236,40 @@ public class DialogCalificacion extends JDialog {
         }
     }
 
-    public boolean isExitoso() { return exitoso; }
+    public boolean isExitoso() { 
+        return exitoso; 
+    }
+    
+    private void descargarArchivo() {
+        byte[] datos = entrega.getArchivo();
+
+        if (datos == null || datos.length == 0) {
+            JOptionPane.showMessageDialog(this, "No se encontraron datos del archivo.", "Archivo no disponible", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Guardar archivo de entrega");
+        chooser.setSelectedFile(new java.io.File(entrega.getNombreArchivo()));
+        int opcion = chooser.showSaveDialog(this);
+
+        if (opcion == JFileChooser.APPROVE_OPTION) {
+            java.io.File destino = chooser.getSelectedFile();
+
+            if (destino.exists()) {
+                int confirmar = JOptionPane.showConfirmDialog(this, "El archivo ya existe. ¿Deseas reemplazarlo?", "Confirmar reemplazo", JOptionPane.YES_NO_OPTION);
+
+                if (confirmar != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            try {
+                Files.write(destino.toPath(), datos);
+                JOptionPane.showMessageDialog(this, "El archivo se descargó correctamente.", "Descarga completada", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "No fue posible guardar el archivo: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
 }

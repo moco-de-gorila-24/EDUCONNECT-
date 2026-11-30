@@ -17,6 +17,8 @@ public class Entrega {
     private final String correoEstudiante;
     private final String tipo;
     private final String contenido;
+    private final String nombreArchivo;
+    private final byte[] archivo;
     private final Date fechaHoraEntrega;
     private final boolean activo;
 
@@ -33,11 +35,18 @@ public class Entrega {
      * @param activo indica si la entrega está activa.
      */
     public Entrega(String id, String actividadId, String correoEstudiante, String tipo, String contenido, Date fechaHoraEntrega, boolean activo) {
+        this(id, actividadId, correoEstudiante, tipo, contenido, null, null, fechaHoraEntrega, activo);
+    }
+
+    // Constructor para almacenar archivos binarios.
+    public Entrega(String id, String actividadId, String correoEstudiante, String tipo, String contenido, String nombreArchivo, byte[] archivo, Date fechaHoraEntrega, boolean activo) {
         this.id = id;
         this.actividadId = actividadId;
         this.correoEstudiante = correoEstudiante;
         this.tipo = tipo;
         this.contenido = contenido;
+        this.nombreArchivo = nombreArchivo;
+        this.archivo = archivo != null ? archivo.clone() : null;
         this.fechaHoraEntrega = fechaHoraEntrega;
         this.activo = activo;
     }
@@ -79,20 +88,20 @@ public class Entrega {
         return tipo;
     }
 
-    /**
-     * Obtiene el contenido de la entrega.
-     *
-     * @return contenido de la entrega.
-     */
+    // Para guardar URL.
     public String getContenido() {
         return contenido;
     }
 
-    /**
-     * Obtiene la fecha y hora en que se realizó la entrega.
-     *
-     * @return fecha y hora de entrega.
-     */
+    public String getNombreArchivo() {
+        return nombreArchivo;
+    }
+
+    // Devuelve una copia del arreglo.
+    public byte[] getArchivo() {
+        return archivo != null ? archivo.clone() : null;
+    }
+
     public Date getFechaHoraEntrega() {
         return fechaHoraEntrega;
     }
