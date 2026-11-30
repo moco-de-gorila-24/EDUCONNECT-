@@ -4,6 +4,9 @@
  */
 package Presentacion.Paneles;
 
+import DAO.CalificacionDAO;
+import DAO.EntregaDAO;
+import DAO.InscripcionDAO;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -18,6 +21,7 @@ import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
+import javax.swing.JOptionPane;
 
 /**
  * Panel de inicio para el rol Estudiante.
@@ -42,13 +46,19 @@ public class PanelInicioEstudiante extends JPanel implements IRefrescable {
     @Override
     public boolean refrescar() {
         removeAll();
-        construir();
-        revalidate();
-        repaint();
-        return true;
+
+        try {
+            construir();
+            revalidate();
+            repaint();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible cargar el resumen del estudiante: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 
-    private void construir() {
+    private boolean construir() {
         JPanel contenido = new JPanel();
         contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
         contenido.setBackground(FONDO);
@@ -71,32 +81,24 @@ public class PanelInicioEstudiante extends JPanel implements IRefrescable {
         contenido.add(lblDesc);
         contenido.add(Box.createVerticalStrut(25));
 
-        int numCursos = DatosSistema.cursosInscritos(correo).size();
-        int numEntregas = 0;
-        for (DatosSistema.Entrega e : DatosSistema.entregas)
-            if (e.correoEstudiante.equalsIgnoreCase(correo)) numEntregas++;
-        int numCalif = 0;
-        for (DatosSistema.Calificacion c : DatosSistema.calificaciones)
-            if (c.correoEstudiante.equalsIgnoreCase(correo)) numCalif++;
+        int numCursos = new InscripcionDAO().consultarPorEstudiante(correo).size();
+        int numEntregas = new EntregaDAO().consultarPorEstudiante(correo).size();
+        int numCalificaciones = new CalificacionDAO().consultarPorEstudiante(correo).size();
 
-        contenido.add(tarjeta("Cursos inscritos", String.valueOf(numCursos),
-                "Revisa tus cursos activos en la sección Mis cursos."));
+        contenido.add(tarjeta("Cursos inscritos", String.valueOf(numCursos), "Revisa tus cursos activos en la sección Mis cursos."));
         contenido.add(Box.createVerticalStrut(12));
-        contenido.add(tarjeta("Entregas realizadas", String.valueOf(numEntregas),
-                "Consulta el detalle en la sección Actividades."));
+        contenido.add(tarjeta("Entregas realizadas", String.valueOf(numEntregas), "Consulta el detalle en la sección Actividades."));
         contenido.add(Box.createVerticalStrut(12));
-        contenido.add(tarjeta("Calificaciones registradas", String.valueOf(numCalif),
-                "Revisa tus resultados en la sección Calificaciones."));
+        contenido.add(tarjeta("Calificaciones registradas", String.valueOf(numCalificaciones), "Revisa tus resultados en la sección Calificaciones."));
 
         add(contenido, BorderLayout.NORTH);
+        return true;
     }
 
     private JPanel tarjeta(String titulo, String valor, String descripcion) {
         JPanel p = new JPanel(new BorderLayout(15, 5));
         p.setBackground(Color.WHITE);
-        p.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(225, 230, 235)),
-                new EmptyBorder(18, 20, 18, 20)));
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(225, 230, 235)), new EmptyBorder(18, 20, 18, 20)));
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
 

@@ -43,7 +43,7 @@ public class DialogEntrega extends JDialog {
     private static final Font ETIQUETA = new Font("Tahoma", Font.BOLD, 12);
     private static final Font CAMPO = new Font("Tahoma", Font.PLAIN, 13);
 
-    private final DatosSistema.Actividad actividad;
+    private final Entidades.Actividad actividad;
     private final JRadioButton rbArchivo = new JRadioButton("Archivo");
     private final JRadioButton rbUrl = new JRadioButton("URL");
     private final JTextField txtContenido = new JTextField();
@@ -51,7 +51,7 @@ public class DialogEntrega extends JDialog {
     private boolean exitoso = false;
     private File archivoSeleccionado = null;
 
-    public DialogEntrega(Window propietario, DatosSistema.Actividad actividad) {
+    public DialogEntrega(Window propietario, Entidades.Actividad actividad) {
         super(propietario, ModalityType.APPLICATION_MODAL);
         this.actividad = actividad;
 
@@ -74,13 +74,13 @@ public class DialogEntrega extends JDialog {
         lblTitulo.setForeground(new Color(31, 78, 121));
         lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblNombre = new JLabel(actividad.titulo);
+        JLabel lblNombre = new JLabel(	actividad.getTitulo());
         lblNombre.setFont(ETIQUETA);
         lblNombre.setForeground(new Color(35, 45, 60));
         lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblDetalle = new JLabel("Fecha límite: " + actividad.fechaLimite
-                + "    |    Puntaje máximo: " + actividad.puntuacionMaxima);
+        JLabel lblDetalle = new JLabel("Fecha límite: " + actividad.getFechaLimite()
+                + "    |    Puntaje máximo: " + actividad.getPuntuacionMaxima());
         lblDetalle.setFont(new Font("Tahoma", Font.PLAIN, 12));
         lblDetalle.setForeground(Color.GRAY);
         lblDetalle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -240,7 +240,7 @@ public class DialogEntrega extends JDialog {
         }
 
         String correo = DatosSistema.usuarioActual.correo;
-        Entrega entrega = new Entrega(UUID.randomUUID().toString(), actividad.id, correo, tipo, contenido, new Date(), true);
+        Entrega entrega = new Entrega(UUID.randomUUID().toString(), actividad.getId(), correo, tipo, contenido, new Date(), true);
 
         try {
             EntregaDAO dao = new EntregaDAO();
