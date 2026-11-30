@@ -4,15 +4,21 @@
  */
 package Presentacion.Paneles;
 
+import DAO.CursoDAO;
+import DAO.InscripcionDAO;
+import DAO.UsuarioDAO;
+import Entidades.Curso;
+import Entidades.Inscripcion;
+import Entidades.Usuario;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -42,15 +48,13 @@ public class PanelCursos extends JPanel implements IRefrescable {
 
     private final JTabbedPane tabs = new JTabbedPane();
 
-    private final DefaultTableModel modDisponibles = modelo(
-            new String[]{"Nombre", "Área", "Periodo", "Profesor"});
-    private final DefaultTableModel modInscritos = modelo(
-            new String[]{"Nombre", "Área", "Periodo", "Profesor"});
+    private final DefaultTableModel modDisponibles = modelo(new String[]{"Nombre", "Área", "Periodo", "Profesor"});
+    private final DefaultTableModel modInscritos = modelo(new String[]{"Nombre", "Área", "Periodo", "Profesor"});
 
     private final JTable tblDisponibles = new JTable(modDisponibles);
     private final JTable tblInscritos = new JTable(modInscritos);
 
-    private final List<DatosSistema.Curso> listaDisponibles = new ArrayList<>();
+    private final List<Curso> listaDisponibles = new ArrayList<>();
 
     public PanelCursos() {
         setLayout(new BorderLayout(0, 15));
@@ -139,54 +143,127 @@ public class PanelCursos extends JPanel implements IRefrescable {
         return true;
     }
 
-    private void cargarDisponibles() {
+    private boolean cargarDisponibles() {
         listaDisponibles.clear();
         modDisponibles.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursos) {
-            if (DatosSistema.estaInscrito(correo, c.id)) continue;
-            listaDisponibles.add(c);
-            modDisponibles.addRow(new Object[]{
-                    c.nombre, c.area, c.periodo,
-                    nombreProfesor(c.correoProfesor)
-            });
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
+        }
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            CursoDAO cursoDAO = new CursoDAO();
+            InscripcionDAO inscripcionDAO = new InscripcionDAO();
+            List<Curso> cursos = cursoDAO.consultarTodos();
+
+            for (Curso curso : cursos) {
+                boolean inscrito = inscripcionDAO.estaInscrito(correo, curso.getId());
+
+                if (!inscrito) {
+                    listaDisponibles.add(curso);
+
+                    modDisponibles.addRow(new Object[]{
+                        curso.getNombre(),
+                        curso.getAreaAcademica(),
+                        curso.getPeriodoEscolar(),
+                        nombreProfesor(curso.getProfesorId())
+                    });
+                }
+            }
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al consultar los cursos disponibles: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
 
-    private void cargarInscritos() {
+    private boolean cargarInscritos() {
         modInscritos.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosInscritos(correo)) {
-            modInscritos.addRow(new Object[]{
-                    c.nombre, c.area, c.periodo,
-                    nombreProfesor(c.correoProfesor)
-            });
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
+        }
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            InscripcionDAO inscripcionDAO = new InscripcionDAO();
+            CursoDAO cursoDAO = new CursoDAO();
+            List<Inscripcion> inscripciones = inscripcionDAO.consultarPorEstudiante(correo);
+
+            for (Inscripcion inscripcion : inscripciones) {
+                Optional<Curso> resultado = cursoDAO.buscarPorId(inscripcion.getCursoId());
+
+                if (resultado.isPresent()) {
+                    Curso curso = resultado.get();
+
+                    modInscritos.addRow(new Object[]{
+                        curso.getNombre(),
+                        curso.getAreaAcademica(),
+                        curso.getPeriodoEscolar(),
+                        nombreProfesor(curso.getProfesorId())
+                    });
+                }
+            }
+
+            return true;
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al consultar tus cursos: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
 
     private String nombreProfesor(String correo) {
-        DatosSistema.Usuario u = DatosSistema.buscarUsuarioPorCorreo(correo);
-        return u != null ? u.nombre : correo;
+        try {
+            UsuarioDAO usuarioDAO = new UsuarioDAO();
+            Optional<Usuario> resultado = usuarioDAO.buscarPorCorreo(correo);
+
+            if (resultado.isPresent()) {
+                return resultado.get().getNombre();
+            }
+
+            return correo;
+        } catch (Exception e) {
+            return correo;
+        }
     }
 
-    private void inscribirse() {
+    private boolean inscribirse() {
         int fila = tblDisponibles.getSelectedRow();
+
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Selecciona un curso de la lista.",
-                    "Sin selección", JOptionPane.INFORMATION_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Selecciona un curso de la lista.", "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+            return false;
         }
-        DatosSistema.Curso curso = listaDisponibles.get(fila);
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
+        }
+
+        int filaModelo = tblDisponibles.convertRowIndexToModel(fila);
+        Curso curso = listaDisponibles.get(filaModelo);
         String correo = DatosSistema.usuarioActual.correo;
-        if (DatosSistema.estaInscrito(correo, curso.id)) {
-            JOptionPane.showMessageDialog(this,
-                    "Ya estás inscrito en este curso.",
-                    "Duplicado", JOptionPane.WARNING_MESSAGE);
-            return;
+
+        try {
+            InscripcionDAO dao = new InscripcionDAO();
+            boolean inscrito = dao.inscribir(correo, curso.getId());
+
+            if (!inscrito) {
+                JOptionPane.showMessageDialog(this, "Ya estás inscrito en este curso o no se pudo " + "registrar la inscripción.", "Inscripción no realizada", JOptionPane.WARNING_MESSAGE);
+                return false;
+            }
+
+            JOptionPane.showMessageDialog(this, "Tu inscripción se guardó correctamente en MongoDB.", "Inscripción realizada", JOptionPane.INFORMATION_MESSAGE);
+
+            refrescar();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al inscribirte: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        DatosSistema.inscripciones.add(correo + "|" + curso.id);
-        JOptionPane.showMessageDialog(this, "Inscripción realizada.");
-        refrescar();
     }
 }

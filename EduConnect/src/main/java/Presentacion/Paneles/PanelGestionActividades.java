@@ -158,21 +158,37 @@ public class PanelGestionActividades extends JPanel implements IRefrescable {
         abrirDialogo(lista.get(fila));
     }
 
-    private void eliminar() {
+    private boolean eliminar() {
         int fila = tabla.getSelectedRow();
+
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona una actividad.",
-                    "Sin selección", JOptionPane.INFORMATION_MESSAGE);
-            return;
+            JOptionPane.showMessageDialog(this, "Selecciona una actividad.", "Sin selección", JOptionPane.INFORMATION_MESSAGE);
+            return false;
         }
-        DatosSistema.Actividad a = lista.get(fila);
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "¿Eliminar la actividad \"" + a.titulo + "\"?",
-                "Confirmar", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) return;
-        DatosSistema.entregas.removeIf(e -> e.idActividad.equals(a.id));
-        DatosSistema.calificaciones.removeIf(c -> c.idActividad.equals(a.id));
-        DatosSistema.actividades.remove(a);
-        refrescar();
+
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        DatosSistema.Actividad actividad = lista.get(filaModelo);
+        int confirm = JOptionPane.showConfirmDialog(this, "¿Eliminar la actividad \"" + actividad.titulo + "\"?", "Confirmar", JOptionPane.YES_NO_OPTION);
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return false;
+        }
+
+        try {
+            ActividadDAO dao = new ActividadDAO();
+            boolean eliminado = dao.eliminar(actividad.id);
+
+            if (!eliminado) {
+                JOptionPane.showMessageDialog(this, "No se pudo eliminar la actividad.");
+                return false;
+            }
+
+            JOptionPane.showMessageDialog(this, "Actividad eliminada correctamente.");
+            refrescar();
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al eliminar la actividad: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
     }
 }

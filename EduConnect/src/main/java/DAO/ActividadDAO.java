@@ -36,7 +36,7 @@ public class ActividadDAO implements IActividadDAO {
 
     @Override
     public Optional<Actividad> buscarPorId(String id) {
-        Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.eq("activo", true))).first();
+        Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.ne("activo", false))).first();
 
         if (documento == null) {
             return Optional.empty();
@@ -48,7 +48,7 @@ public class ActividadDAO implements IActividadDAO {
     @Override
     public List<Actividad> consultarPorCurso(String idCurso) {
         List<Actividad> actividades = new ArrayList<>();
-        List<Document> documentos = coleccion.find(Filters.and(Filters.eq("cursoId", idCurso), Filters.eq("activo", true))).into(new ArrayList<>());
+        List<Document> documentos = coleccion.find(Filters.and(Filters.eq("cursoId", idCurso), Filters.ne("activo", false))).into(new ArrayList<>());
 
         for (Document documento : documentos) {
             actividades.add(ActividadMapper.toEntity(documento));
@@ -60,7 +60,7 @@ public class ActividadDAO implements IActividadDAO {
     @Override
     public List<Actividad> consultarTodas() {
         List<Actividad> actividades = new ArrayList<>();
-        List<Document> documentos = coleccion.find(Filters.eq("activo", true)).into(new ArrayList<>());
+        List<Document> documentos = coleccion.find(Filters.ne("activo", false)).into(new ArrayList<>());
 
         for (Document documento : documentos) {
             actividades.add(ActividadMapper.toEntity(documento));

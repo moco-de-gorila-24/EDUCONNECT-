@@ -4,6 +4,15 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
+import DAO.CalificacionDAO;
+import DAO.CursoDAO;
+import DAO.EntregaDAO;
+import DAO.InscripcionDAO;
+import Entidades.Actividad;
+import Entidades.Calificacion;
+import Entidades.Curso;
+import Entidades.Entrega;
 import Interfaces.IRefrescable;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -17,6 +26,9 @@ import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import Presentacion.DatosSistema;
+import java.util.List;
+import java.util.Optional;
+import javax.swing.JOptionPane;
 
 /**
  * Panel de estadísticas generales por curso para el rol Profesor.
@@ -29,11 +41,13 @@ public class PanelEstadisticas extends JPanel implements IRefrescable {
     private static final Font SUBTITULO = new Font("Tahoma", Font.PLAIN, 13);
     private static final Color FONDO = new Color(245, 247, 250);
 
-    private final DefaultTableModel modelo = new DefaultTableModel(
-            new String[]{"Curso", "Periodo", "Inscritos", "Actividades", "Entregas", "Promedio"}, 0) {
+    private final DefaultTableModel modelo = new DefaultTableModel(new String[]{"Curso", "Periodo", "Inscritos", "Actividades", "Entregas", "Promedio"}, 0) {
         @Override
-        public boolean isCellEditable(int r, int c) { return false; }
+        public boolean isCellEditable(int r, int c) { 
+            return false; 
+        }
     };
+    
     private final JTable tabla = new JTable(modelo);
 
     public PanelEstadisticas() {
@@ -65,28 +79,59 @@ public class PanelEstadisticas extends JPanel implements IRefrescable {
     @Override
     public boolean refrescar() {
         modelo.setRowCount(0);
-        String correo = DatosSistema.usuarioActual != null ? DatosSistema.usuarioActual.correo : "";
-        for (DatosSistema.Curso c : DatosSistema.cursosDelProfesor(correo)) {
-            int inscritos = DatosSistema.contarInscritos(c.id);
-            int actividades = 0;
-            int entregas = 0;
-            double suma = 0;
-            int conCalif = 0;
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                actividades++;
-                entregas += DatosSistema.entregasDeActividad(a.id).size();
-                for (DatosSistema.Calificacion cal : DatosSistema.calificaciones) {
-                    if (cal.idActividad.equals(a.id)) {
-                        suma += cal.calificacion;
-                        conCalif++;
+
+        if (DatosSistema.usuarioActual == null) {
+            return false;
+        }
+
+        String correo = DatosSistema.usuarioActual.correo;
+
+        try {
+            CursoDAO cursoDAO = new CursoDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
+            InscripcionDAO inscripcionDAO = new InscripcionDAO();
+            EntregaDAO entregaDAO = new EntregaDAO();
+            CalificacionDAO calificacionDAO = new CalificacionDAO();
+            List<Curso> cursos = cursoDAO.consultarPorProfesor(correo);
+
+            for (Curso curso : cursos) {
+                int inscritos = inscripcionDAO.consultarPorCurso(curso.getId()).size();
+                List<Actividad> actividades = actividadDAO.consultarPorCurso(curso.getId());
+                int numActividades = actividades.size();
+                int numEntregas = 0;
+                double sumaCalificaciones = 0;
+                int cantidadCalificaciones = 0;
+
+                for (Actividad actividad : actividades) {
+                    List<Entrega> entregas = entregaDAO.consultarPorActividad(actividad.getId());
+                    numEntregas += entregas.size();
+
+                    for (Entrega entrega : entregas) {
+                        Optional<Calificacion> resultado = calificacionDAO.buscarPorEntrega(entrega.getId());
+
+                        if (resultado.isPresent()) {
+                            sumaCalificaciones += resultado.get().getCalificacion();
+                            cantidadCalificaciones++;
+                        }
                     }
                 }
+
+                String promedio = cantidadCalificaciones == 0 ? "—" : String.format("%.2f", sumaCalificaciones / cantidadCalificaciones);
+
+                modelo.addRow(new Object[]{
+                    curso.getNombre(),
+                    curso.getPeriodoEscolar(),
+                    inscritos,
+                    numActividades,
+                    numEntregas,
+                    promedio
+                });
             }
-            String promedio = conCalif == 0 ? "—" : String.format("%.2f", suma / conCalif);
-            modelo.addRow(new Object[]{
-                    c.nombre, c.periodo, inscritos, actividades, entregas, promedio
-            });
+
+            return true;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible cargar las estadísticas: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
-        return true;
     }
 }

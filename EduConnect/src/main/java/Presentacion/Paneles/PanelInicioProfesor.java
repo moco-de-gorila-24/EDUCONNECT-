@@ -4,6 +4,12 @@
  */
 package Presentacion.Paneles;
 
+import DAO.ActividadDAO;
+import DAO.CursoDAO;
+import DAO.EntregaDAO;
+import Entidades.Actividad;
+import Entidades.Curso;
+import Entidades.Entrega;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
 import java.awt.BorderLayout;
@@ -11,10 +17,12 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
@@ -71,24 +79,35 @@ public class PanelInicioProfesor extends JPanel implements IRefrescable {
         contenido.add(lblDesc);
         contenido.add(Box.createVerticalStrut(25));
 
-        int numCursos = DatosSistema.cursosDelProfesor(correo).size();
+        int numCursos = 0;
         int numActividades = 0;
         int numEntregas = 0;
-        for (DatosSistema.Curso c : DatosSistema.cursosDelProfesor(correo)) {
-            for (DatosSistema.Actividad a : DatosSistema.actividadesDelCurso(c.id)) {
-                numActividades++;
-                numEntregas += DatosSistema.entregasDeActividad(a.id).size();
+
+        try {
+            CursoDAO cursoDAO = new CursoDAO();
+            ActividadDAO actividadDAO = new ActividadDAO();
+            EntregaDAO entregaDAO = new EntregaDAO();
+            List<Curso> cursos = cursoDAO.consultarPorProfesor(correo);
+            numCursos = cursos.size();
+
+            for (Curso curso : cursos) {
+                List<Actividad> actividades = actividadDAO.consultarPorCurso(curso.getId());
+                numActividades += actividades.size();
+
+                for (Actividad actividad : actividades) {
+                    List<Entrega> entregas = entregaDAO.consultarPorActividad(actividad.getId());
+                    numEntregas += entregas.size();
+                }
             }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "No fue posible cargar los datos del profesor: " + e.getMessage(), "Error de MongoDB", JOptionPane.ERROR_MESSAGE);
         }
 
-        contenido.add(tarjeta("Cursos creados", String.valueOf(numCursos),
-                "Gestiona tus cursos desde la sección Gestionar cursos."));
+        contenido.add(tarjeta("Cursos creados", String.valueOf(numCursos), "Gestiona tus cursos desde la sección Gestionar cursos."));
         contenido.add(Box.createVerticalStrut(12));
-        contenido.add(tarjeta("Actividades registradas", String.valueOf(numActividades),
-                "Administra actividades desde la sección Gestionar actividades."));
+        contenido.add(tarjeta("Actividades registradas", String.valueOf(numActividades), "Administra actividades desde la sección Gestionar actividades."));
         contenido.add(Box.createVerticalStrut(12));
-        contenido.add(tarjeta("Entregas recibidas", String.valueOf(numEntregas),
-                "Revísalas y califícalas en Revisar entregas."));
+        contenido.add(tarjeta("Entregas recibidas", String.valueOf(numEntregas), "Revísalas y califícalas en Revisar entregas."));
 
         add(contenido, BorderLayout.NORTH);
     }

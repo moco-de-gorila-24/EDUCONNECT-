@@ -39,7 +39,7 @@ public class CursoDAO implements ICursoDAO {
 
     @Override
     public Optional<Curso> buscarPorId(String id) {
-        Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.eq("activo", true))).first();
+        Document documento = coleccion.find(Filters.and(Filters.eq("_id", id), Filters.ne("activo", false))).first();
 
         if (documento == null) {
             return Optional.empty();
@@ -51,7 +51,7 @@ public class CursoDAO implements ICursoDAO {
     @Override
     public List<Curso> consultarPorProfesor(String profesorId) {
         List<Curso> cursos = new ArrayList<>();
-        List<Document> documentos = coleccion.find(Filters.and(Filters.eq("profesorId", profesorId), Filters.eq("activo", true))).into(new ArrayList<>());
+        List<Document> documentos = coleccion.find(Filters.and(Filters.eq("profesorId", profesorId), Filters.ne("activo", false))).into(new ArrayList<>());
 
         for (Document documento : documentos) {
             cursos.add(CursoMapper.toEntity(documento));
@@ -63,7 +63,7 @@ public class CursoDAO implements ICursoDAO {
     @Override
     public List<Curso> consultarTodos() {
         List<Curso> cursos = new ArrayList<>();
-        List<Document> documentos = coleccion.find(Filters.eq("activo", true)).into(new ArrayList<>());
+        List<Document> documentos = coleccion.find(Filters.ne("activo", false)).into(new ArrayList<>());
 
         for (Document documento : documentos) {
             cursos.add(CursoMapper.toEntity(documento));

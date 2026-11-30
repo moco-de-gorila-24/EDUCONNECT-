@@ -5,6 +5,7 @@
 package Presentacion.Paneles;
 
 import DAO.CursoDAO;
+import DAO.InscripcionDAO;
 import Entidades.Curso;
 import Interfaces.IRefrescable;
 import Presentacion.DatosSistema;
@@ -115,7 +116,8 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
         try {
             CursoDAO dao = new CursoDAO();
             List<Curso> cursosBD = dao.consultarPorProfesor(DatosSistema.usuarioActual.correo);
-
+            InscripcionDAO inscripcionDAO = new InscripcionDAO();
+            
             for (Curso cursoBD : cursosBD) {
                 DatosSistema.Curso curso = new DatosSistema.Curso(cursoBD.getNombre(), cursoBD.getDescripcion(), cursoBD.getAreaAcademica(), cursoBD.getPeriodoEscolar(), cursoBD.getProfesorId());
                 curso.id = cursoBD.getId();
@@ -125,7 +127,7 @@ public class PanelGestionCursos extends JPanel implements IRefrescable {
                     curso.nombre,
                     curso.area,
                     curso.periodo,
-                    DatosSistema.contarInscritos(curso.id)
+                    inscripcionDAO.consultarPorCurso(curso.id).size()
                 });
             }
             return true;
