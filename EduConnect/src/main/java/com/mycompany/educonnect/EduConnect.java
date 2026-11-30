@@ -8,7 +8,7 @@ import Presentacion.FrmLogin;
 
 /**
  *
- * @author luis
+ * @author luis alonso, andres duarte, jorge urbina
  */
 public class EduConnect {
 
