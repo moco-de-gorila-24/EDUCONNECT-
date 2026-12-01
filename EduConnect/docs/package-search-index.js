@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"com.mycompany.educonnect"},{"l":"DAO"},{"l":"DTO"},{"l":"Entidades"},{"l":"Excepciones"},{"l":"Interfaces"},{"l":"Mappers"},{"l":"Persistencia"},{"l":"Presentacion"},{"l":"Presentacion.Dialogos"},{"l":"Presentacion.Paneles"},{"l":"Utilidades"}];updateSearchResults();
