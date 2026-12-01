@@ -44,7 +44,7 @@ public class FrmLogin extends JFrame {
 
     public FrmLogin() {
         setTitle("EduConnect");
-        setSize(900, 550);
+        setSize(920, 550);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
@@ -68,23 +68,49 @@ public class FrmLogin extends JFrame {
         lblLogo.setForeground(Color.WHITE);
         lblLogo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblTitulo = new JLabel("EduConnecta tu información academica!");
+        JLabel lblTitulo = new JLabel("EduConnecta");
+        JLabel titulo2 = new JLabel("tu información");
+        JLabel titulo3 = new JLabel("academica!");
 
         lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 26));
         lblTitulo.setForeground(Color.WHITE);
         lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblDescripcion = new JLabel("Consulta tus cursos, entrega actividades y mantén un seguimiento de tu progreso académico.");
+        titulo2.setFont(new Font("SansSerif", Font.BOLD, 26));
+        titulo2.setForeground(Color.WHITE);
+        titulo2.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        titulo3.setFont(new Font("SansSerif", Font.BOLD, 26));
+        titulo3.setForeground(Color.WHITE);
+        titulo3.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblDescripcion = new JLabel("Consulta tus cursos, entrega");
+
+        JLabel descripcion = new JLabel("actividades y mantén un seguimiento");
+
+        JLabel descripcion2 = new JLabel("de tu progreso académico.");
 
         lblDescripcion.setFont(new Font("SansSerif", Font.PLAIN, 15));
         lblDescripcion.setForeground(new Color(220, 230, 240));
         lblDescripcion.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        descripcion.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        descripcion.setForeground(new Color(220, 230, 240));
+        descripcion.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        descripcion2.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        descripcion2.setForeground(new Color(220, 230, 240));
+        descripcion2.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         panelIzquierdo.add(lblLogo);
         panelIzquierdo.add(Box.createVerticalStrut(65));
         panelIzquierdo.add(lblTitulo);
+        panelIzquierdo.add(titulo2);
+        panelIzquierdo.add(titulo3);
         panelIzquierdo.add(Box.createVerticalStrut(20));
         panelIzquierdo.add(lblDescripcion);
+        panelIzquierdo.add(descripcion);
+        panelIzquierdo.add(descripcion2);
 
         JPanel panelFormulario = new JPanel();
         panelFormulario.setLayout(new BoxLayout(panelFormulario, BoxLayout.Y_AXIS));
