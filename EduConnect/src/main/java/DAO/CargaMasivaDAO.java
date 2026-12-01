@@ -181,9 +181,9 @@ public class CargaMasivaDAO {
 
         documentos.add(crearActividad(1, "Tarea de Java", "Ejercicios de programación"));
         documentos.add(crearActividad(1, "Proyecto Java", "Proyecto final del curso"));
-        documentos.add(crearActividad(2, "Modelo de datos", "Diseño de una base de datos"));
+        documentos.add(crearActividad(2, "Modelo ER", "Diseño de una base de datos"));
         documentos.add(crearActividad(2, "Consultas MongoDB", "Ejercicios de consultas"));
-        documentos.add(crearActividad(3, "Ejercicios numéricos", "Resolución de problemas"));
+        documentos.add(crearActividad(3, "Ejercicios numéricos", "Problemas numericos"));
         documentos.add(crearActividad(3, "Proyecto matemático", "Aplicación de métodos numéricos"));
         documentos.add(crearActividad(4, "Diseño de aplicación", "Propuesta de diseño"));
         documentos.add(crearActividad(4, "Prototipo", "Prototipo funcional"));
@@ -271,7 +271,7 @@ public class CargaMasivaDAO {
                         .append("actividadId", actividadId)
                         .append("correoEstudiante", correoAlumno)
                         .append("tipo", "URL")
-                        .append("contenido", "https://example.com/entrega/" + numeroActividad)
+                        .append("contenido", "https://ejemploActividad.com/entrega/" + numeroActividad)
                         .append("fechaHoraEntrega", new Date())
                         .append("activo", true));
             }
@@ -307,8 +307,8 @@ public class CargaMasivaDAO {
                         .append("entregaId", entregaId)
                         .append("actividadId", actividadId)
                         .append("correoEstudiante", correoAlumno)
-                        .append("calificacion", 85.0)
-                        .append("observaciones", "Buen trabajo.")
+                        .append("calificacion", 95.0)
+                        .append("observaciones", "Buen trabajo!!!")
                         .append("fechaCalificacion", new Date())
                         .append("activo", true));
             }
